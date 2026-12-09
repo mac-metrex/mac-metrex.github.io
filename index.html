@@ -73,10 +73,11 @@ main#login{padding:24px;min-height:100dvh;background:var(--mt-bg)}
 #versionUpgrade{flex:none;padding:7px 12px;font:11px Arial,sans-serif;background:#bad80a;color:#293223;border:1px solid #a9c600}
 #versionUpgrade:disabled{opacity:.55}
 @media(max-width:600px){#versionNotice{padding:7px 9px;gap:6px;font-size:10px}#versionUpgrade{font-size:10px;padding:7px}}
+#setup [hidden]{display:none!important}#setupEmail{overflow-wrap:anywhere;font-weight:bold}#setupStatus.error{color:#b42318}
 </style></head><body>
 <main id="login"><div class="panel metrex-access"><div class="mt-login-brand"><span class="mt-login-mark" aria-hidden="true">◈</span><div><div class="mt-login-name">METREX</div><small>GESTÃO · REPORTING COMERCIAL</small></div><span class="mt-version">V61 CLOUD</span></div><div class="mt-login-content"><div class="eyebrow">AUTENTICAÇÃO</div><h1>ACESSO À PLATAFORMA</h1><form id="loginForm"><div class="field"><label for="email">UTILIZADOR / EMAIL</label><input id="email" type="email" autocomplete="username" placeholder="Email" required></div><div class="field"><label for="pass">PALAVRA-PASSE</label><div class="mt-password"><input id="pass" type="password" autocomplete="current-password" placeholder="Palavra-passe" required><button id="showPass" type="button" aria-label="Mostrar palavra-passe" aria-pressed="false" title="Mostrar palavra-passe"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="20" height="20"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><button id="loginBtn" class="primary full" type="submit">ENTRAR <span aria-hidden="true">→</span></button></form><p id="loginStatus" class="status" role="status" aria-live="polite"></p></div><div class="mt-login-footer">◈ ACESSO PRIVADO · METREX CLOUD</div></div></main>
 <div id="workspace" hidden><div id="cloudChrome"><button id="cloudReveal" type="button" aria-label="Mostrar ou ocultar barra Cloud" aria-controls="cloudHeader" title="Mostrar barra Cloud"><span aria-hidden="true">⌄</span></button><header id="cloudHeader"><div id="cloudIdentity"><div id="cloudBrand" aria-label="Metrex"><img id="cloudLogo" alt="Metrex" hidden><span id="cloudLogoFallback">Metrex</span></div><div id="cloudAccountDetails"><span id="account"></span><div id="state" class="status sync-pending" role="status" aria-live="polite" title="A preparar">SINCRONIZAR</div></div></div><nav aria-label="Ações Cloud"><button id="saveBtn" class="cloud-icon-action" type="button" aria-label="Guardar" title="Guardar" disabled><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="-102.4 -102.4 1228.8 1228.8" fill="currentColor"><path d="M861.696 2.56V0H162.304v2.56A189.44 189.44 0 0 0 0 189.44v645.12A189.44 189.44 0 0 0 189.44 1024h645.12a189.44 189.44 0 0 0 189.44-189.44V189.44A189.44 189.44 0 0 0 861.696 2.56z m-76.8 74.24v309.76a86.016 86.016 0 0 1-86.016 86.016h-373.76a86.016 86.016 0 0 1-86.016-86.016v-307.2z m162.304 757.76a112.128 112.128 0 0 1-112.64 112.64H189.44a112.64 112.64 0 0 1-112.64-112.64V189.44a112.64 112.64 0 0 1 85.504-109.056v307.2a162.816 162.816 0 0 0 162.816 162.816h373.76A162.816 162.816 0 0 0 861.696 386.56v-307.2A112.64 112.64 0 0 1 947.2 189.44zM651.776 386.56a38.4 38.4 0 0 0 38.4-38.4v-204.8a38.4 38.4 0 0 0-76.8 0v204.8a38.912 38.912 0 0 0 38.4 38.4z"/></svg></button><button id="reloadBtn" class="cloud-icon-action" type="button" aria-label="Recarregar" title="Recarregar" disabled><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M19 16a8 8 0 0 1-13 3l-2-3"/></svg></button><button id="exportBtn" class="cloud-icon-action" type="button" aria-label="Backup ZIP" title="Backup ZIP" disabled><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="83.2 51.2 921.6 921.6" fill="currentColor"><path d="M423.296 207.808h391.68v608.384h-391.68a40.192 40.192 0 0 0-39.296 39.872c0 21.76 17.472 39.296 39.296 39.936h424.384a48.064 48.064 0 0 0 48.32-47.616V175.616c0-26.24-21.76-47.616-48.32-47.616H423.296A40.192 40.192 0 0 0 384 167.936c0 21.632 17.472 39.872 39.296 39.872zM203.136 540.736l142.592 151.424a36.8 36.8 0 0 0 54.08 0 42.56 42.56 0 0 0 0-57.408L325.312 555.52h273.664c22.592 0 41.024-19.648 41.024-39.872s-18.56-42.048-41.024-42.048H325.376l74.496-79.168a42.56 42.56 0 0 0 0-57.408 36.8 36.8 0 0 0-54.08 0L203.2 483.264a42.496 42.496 0 0 0-0.064 57.472z"/></svg></button><button id="upgradeBtn" class="cloud-icon-action" type="button" aria-label="Atualizar V61" title="Atualizar V61" disabled><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="83.2 51.2 921.6 921.6" fill="currentColor"><path d="M815.04 207.808H423.296A40.192 40.192 0 0 1 384 167.936c0-21.76 17.472-39.936 39.296-39.936h424.384a48.064 48.064 0 0 1 48.32 47.616v672.768c0 26.24-21.76 47.616-48.32 47.616H423.296A40.192 40.192 0 0 1 384 856.064c0-21.632 17.472-39.872 39.296-39.872h391.68V207.808zM486.272 692.16l142.592-151.424a42.496 42.496 0 0 0-0.064-57.472L486.208 331.84a36.8 36.8 0 0 0-54.08 0 42.56 42.56 0 0 0 0 57.408L506.624 468.48H233.024C210.56 468.416 192 488 192 512c0 23.936 18.432 41.024 41.024 41.024h273.664L432.192 634.752a42.56 42.56 0 0 0 0 57.408 36.8 36.8 0 0 0 54.08 0z"/></svg></button><input id="upgradeFile" type="file" accept=".html,text/html" hidden><button id="logoutBtn" class="cloud-icon-action" type="button" aria-label="Sair" title="Sair"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></button></nav></header></div>
-<section id="setup" hidden class="metrex-access"><div class="mt-login-brand"><span class="mt-login-mark" aria-hidden="true">◈</span><div><div class="mt-login-name">METREX</div><small>GESTÃO · REPORTING COMERCIAL</small></div><span class="mt-version">V61 CLOUD</span></div><div class="mt-login-content"><div class="eyebrow">CONFIGURAÇÕES · APLICAÇÃO</div><h1>PRIMEIRA CONFIGURAÇÃO</h1><p>Instala o ficheiro <strong>metrex-v61-cloud.html</strong> na área privada da tua conta.</p><div class="field"><label for="appFile">FICHEIRO HTML</label><input id="appFile" type="file" accept=".html,text/html"></div><button id="uploadBtn" class="primary full">INSTALAR APLICAÇÃO <span aria-hidden="true">→</span></button><p id="setupStatus" class="status" role="status"></p><p class="notice">A instalação é feita uma vez por conta. Utiliza apenas o ficheiro preparado para o METREX Cloud.</p></div><div class="mt-login-footer">◈ ARMAZENAMENTO PRIVADO · SUPABASE</div></section><aside id="versionNotice" hidden aria-label="Atualização disponível"><div><span id="installedVersion"></span> · <strong>V61 DISPONÍVEL</strong><small id="versionMessage" role="status" aria-live="polite"></small></div><button id="versionUpgrade" type="button">ATUALIZAR V61</button></aside><div id="host" hidden></div></div>
+<section id="setup" hidden class="metrex-access"><div class="mt-login-brand"><span class="mt-login-mark" aria-hidden="true">◈</span><div><div class="mt-login-name">METREX</div><small>GESTÃO · REPORTING COMERCIAL</small></div><span class="mt-version">V61 CLOUD</span></div><div class="mt-login-content"><div class="eyebrow">CONFIGURAÇÕES · ACESSO</div><h1 id="setupTitle">PRIMEIRA CONFIGURAÇÃO</h1><p id="setupEmail"></p><form id="firstPasswordForm" hidden><div class="field"><label for="newPass">NOVA PALAVRA-PASSE</label><input id="newPass" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></div><div class="field"><label for="confirmPass">CONFIRMAR PALAVRA-PASSE</label><input id="confirmPass" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></div><p>Mínimo de 12 caracteres.</p><button id="setPasswordBtn" class="primary full" type="submit">DEFINIR PALAVRA-PASSE E ENTRAR <span aria-hidden="true">→</span></button></form><p id="setupStatus" class="status" role="status" aria-live="polite"></p><button id="setupRetry" class="primary full" type="button" hidden>TENTAR NOVAMENTE</button><p class="notice">A aplicação é carregada automaticamente. Os dados e ficheiros da tua conta permanecem privados.</p></div><div class="mt-login-footer">◈ ACESSO PRIVADO · METREX CLOUD</div></section><aside id="versionNotice" hidden aria-label="Atualização disponível"><div><span id="installedVersion"></span> · <strong>V61 DISPONÍVEL</strong><small id="versionMessage" role="status" aria-live="polite"></small></div><button id="versionUpgrade" type="button">ATUALIZAR V61</button></aside><div id="host" hidden></div></div>
 <script>
 'use strict';
 const URL_BASE='https://yjwjttkvondnwusdkqyo.supabase.co', KEY='sb_publishable_uVnvgJRV7afbX5cjMylJnA_GqBAvbZ4', SESSION='metrex.portal.session.v1', TAB='metrex.portal.tab.v1', CACHE='metrex.portal.cache.v1:';
@@ -139,12 +140,97 @@ async function confirmAppFile(path,expected){let last;for(const delay of [0,350,
 async function persistVersion(txt){const version=buildVersion(txt);if(!version||!txt.includes('window.metrexCloudBridge'))throw Error('HTML Cloud inválido.');const path=appVersionPath(version);try{await api(storagePath('metrex-apps',uid+'/'+path),{method:'POST',headers:{'Content-Type':'text/html','Cache-Control':'max-age=0','x-upsert':'false'},body:new Blob([txt],{type:'text/html'})});}catch(e){if(e.status!==409&&!(e.status===400&&/already exists|duplicate/i.test(e.body||'')))throw e;}const saved=await confirmAppFile(path,txt);return {txt:saved,path};}
 function automaticTarget(src){let next=src;const seen=new Set();for(let i=0;i<CLOUD_RELEASES.length;i++){const build=buildVersion(next);if(seen.has(build))break;seen.add(build);const release=CLOUD_RELEASES.find(x=>x.from===build);if(!release)break;const candidate=release.patch(next);if(!candidate||buildVersion(candidate)!==release.build)break;next=candidate;}return next!==src&&buildVersion(next)===CLOUD_LATEST?next:null;}
 
-async function start(){const me=await (await api('/auth/v1/user')).json();if(!/^[0-9a-f-]{36}$/.test(me.id))throw Error('Utilizador inválido.');uid=me.id;let tab=sessionStorage.getItem(TAB);if(!tab||!/^[0-9a-f-]{36}$/.test(tab)){tab=crypto.randomUUID();sessionStorage.setItem(TAB,tab);}scope=uid+':'+tab;window.MetrexCloud.scope=scope;try{local=JSON.parse(sessionStorage.getItem(CACHE+scope)||'null');}catch{local=null;}if(!local||!Number.isSafeInteger(local.rev))local={rev:0,dirty:false,defaults:false};$('account').textContent=me.email||'Conta autenticada';$('login').hidden=true;$('workspace').hidden=false;status('A procurar aplicação privada…');try{const installed=await readInstalledApp();source=installed.txt;sourcePath=installed.path;if(!buildVersion(source))throw Error('Versão privada incompatível.');await openSource();await automaticCloudUpgrade();}catch(e){if(e.status===404||e.status===400&&/not found|does not exist/i.test(e.body||'')){$('setup').hidden=false;status('Primeira configuração.');}else{$('setup').hidden=false;$('setupStatus').textContent=errText(e);status(errText(e),true);}}}
+
+const DISTRIBUTION_PATH='distribution/app-v61-cloud-1.html';
+const PASSWORD_LINK='metrex.portal.password-link.v1';
+let starting=false;
+function cleanDistributionSource(txt){
+  if(buildVersion(txt)!=='v61-cloud-1'||!txt.includes('window.metrexCloudBridge'))throw Error('Modelo central incompatível.');
+  const re=/(<script\s+type="application\/octet-stream"\s+id="mt-backup-embedded"\s*>)[\s\S]*?(<\/script\s*>)/gi;
+  const matches=[...txt.matchAll(re)];
+  if(matches.length!==1)throw Error('Não foi possível isolar o backup incorporado. Modelo não publicado.');
+  const cleaned=txt.replace(re,(_,a,b)=>a+b);
+  if(new Blob([cleaned]).size>10*1024*1024)throw Error('Modelo central demasiado grande.');
+  return cleaned;
+}
+async function readDistribution(){
+  const txt=await (await api(storagePath('metrex-apps',DISTRIBUTION_PATH,true)+'?cacheNonce='+encodeURIComponent(crypto.randomUUID()))).text();
+  if(cleanDistributionSource(txt)!==txt)throw Error('Modelo central contém dados incorporados. Acesso interrompido.');
+  return txt;
+}
+async function publishDistribution(){
+  const can=await (await api('/rest/v1/rpc/metrex_can_publish_distribution',jsonOpts('POST',{}))).json();
+  if(can!==true)return;
+  try{await readDistribution();return;}catch(e){if(!objectMissing(e))throw e;}
+  if(buildVersion(source)!=='v61-cloud-1')throw Error('Atualiza primeiro a conta responsável para a V61.');
+  const txt=cleanDistributionSource(source);
+  try{await api(storagePath('metrex-apps',DISTRIBUTION_PATH),{method:'POST',headers:{'Content-Type':'text/html','Cache-Control':'max-age=0','x-upsert':'false'},body:new Blob([txt],{type:'text/html'})});}
+  catch(e){if(e.status!==409&&!(e.status===400&&/already exists|duplicate/i.test(e.body||'')))throw e;}
+  let last;
+  for(const delay of [0,400,1200]){if(delay)await new Promise(r=>setTimeout(r,delay));try{if(await readDistribution()===txt)return;last=Error('Modelo central diferente da versão preparada.');}catch(e){last=e;}}
+  throw Error('Publicação central não confirmada: '+errText(last));
+}
+function setupView(me,askPassword,message='',bad=false,retry=false){
+  $('setup').hidden=false;$('host').hidden=true;$('setupEmail').textContent=me?.email||$('account').textContent;
+  $('setupTitle').textContent=askPassword?'DEFINIR PALAVRA-PASSE':'PRIMEIRA CONFIGURAÇÃO';
+  $('firstPasswordForm').hidden=!askPassword;$('setupRetry').hidden=!retry;
+  $('setupStatus').textContent=message;$('setupStatus').className='status'+(bad?' error':'');
+}
+async function installDefaultApplication(me){
+  setupView(me,false,'A carregar automaticamente a aplicação METREX…');
+  let txt;try{txt=await readDistribution();}catch(e){if(objectMissing(e))throw Error('O modelo central ainda não está disponível. O responsável deve entrar uma vez no METREX para o disponibilizar. Depois tenta novamente.');throw e;}
+  if(buildVersion(txt)!==CLOUD_LATEST){txt=automaticTarget(txt);if(!txt)throw Error('O modelo central necessita de atualização.');}
+  const installed=await persistVersion(txt);source=installed.txt;sourcePath=installed.path;await openSource();
+}
+async function start({forcePassword=false}={}){
+  if(starting)return;starting=true;
+  let me;
+  try{
+    me=await (await api('/auth/v1/user')).json();
+    if(!/^[0-9a-f-]{36}$/.test(me.id))throw Error('Utilizador inválido.');
+    uid=me.id;let tab=sessionStorage.getItem(TAB);
+    if(!tab||!/^[0-9a-f-]{36}$/.test(tab)){tab=crypto.randomUUID();sessionStorage.setItem(TAB,tab);}
+    scope=uid+':'+tab;window.MetrexCloud.scope=scope;
+    try{local=JSON.parse(sessionStorage.getItem(CACHE+scope)||'null');}catch{local=null;}
+    if(!local||!Number.isSafeInteger(local.rev))local={rev:0,dirty:false,defaults:false};
+    $('account').textContent=me.email||'Conta autenticada';$('login').hidden=true;$('workspace').hidden=false;
+    $('setup').hidden=true;$('host').hidden=true;active=false;buttons();status('A preparar aplicação…');
+    if(forcePassword)sessionStorage.setItem(PASSWORD_LINK,uid);
+    if(sessionStorage.getItem(PASSWORD_LINK)===uid){setupView(me,true,'Define uma nova palavra-passe para continuar.');return;}
+    let installed;
+    try{installed=await readInstalledApp();}catch(e){if(!objectMissing(e))throw e;}
+    if(!installed){
+      if(me.user_metadata?.metrex_password_defined_v1!==true){setupView(me,true,'Define a tua palavra-passe pessoal para o primeiro acesso.');return;}
+      await installDefaultApplication(me);return;
+    }
+    source=installed.txt;sourcePath=installed.path;
+    if(!buildVersion(source))throw Error('Versão privada incompatível.');
+    await openSource();await automaticCloudUpgrade();
+    try{await publishDistribution();}catch(e){console.warn('Distribuição central:',errText(e));status('Aplicação disponível. Modelo central não publicado: '+errText(e),true);}
+  }catch(e){if(!me)throw e;setupView(me,false,errText(e),true,true);status(errText(e),true);}
+  finally{starting=false;}
+}
+$('firstPasswordForm').onsubmit=async e=>{
+  e.preventDefault();const p=$('newPass').value,c=$('confirmPass').value;
+  const msg=$('setupStatus');
+  const error=t=>{msg.textContent=t;msg.className='status error';};
+  if(p!==c)return error('As palavras-passe não coincidem.');
+  if(p.length<12||new TextEncoder().encode(p).length>72)return error('Utiliza entre 12 e 72 bytes na palavra-passe.');
+  $('setPasswordBtn').disabled=true;msg.className='status';msg.textContent='A guardar a nova palavra-passe…';
+  try{
+    const me=await (await api('/auth/v1/user',jsonOpts('PUT',{password:p,data:{metrex_password_defined_v1:true}}))).json();
+    if(me.id!==uid||me.user_metadata?.metrex_password_defined_v1!==true)throw Error('Alteração da palavra-passe não confirmada.');
+    $('newPass').value='';$('confirmPass').value='';sessionStorage.removeItem(PASSWORD_LINK);
+    await start();
+  }catch(e){error(errText(e));}finally{$('setPasswordBtn').disabled=false;}
+};
+$('setupRetry').onclick=()=>start().catch(e=>{ $('setupStatus').textContent=errText(e); });
+
 async function saveNow(manual=false){if(saving){await saving;if(manual&&local.dirty)return saveNow(true);return;}if(!active||!bridge)throw Error('A aplicação ainda não está pronta.');if(conflict)throw Error('Existe uma versão mais recente na cloud. Exporta primeiro o backup local.');if(!manual&&!local.dirty)return;clearTimeout(timer);saving=(async()=>{status('A preparar dados…');const generation=seq;const snapshot=await bridge.capture(manual);if(snapshot.blob.size>50*1024*1024)throw Error('O backup ultrapassa os 50 MB permitidos nesta versão.');const base=local.rev;const old=remote;const path=uid+'/'+crypto.randomUUID()+'.zip';status('A enviar dados e ficheiros…');await api(storagePath('metrex-private',path),{method:'POST',headers:{'Content-Type':'application/zip','x-upsert':'false'},body:snapshot.blob});const row={owner_id:uid,revision:base+1,snapshot_path:path,local_data:snapshot.local,updated_at:new Date().toISOString()};let result;try{const method=base===0?'POST':'PATCH';const endpoint='/rest/v1/metrex_workspaces'+(base===0?'':'?owner_id=eq.'+encodeURIComponent(uid)+'&revision=eq.'+base);const r=await api(endpoint,jsonOpts(method,row,{Prefer:'return=representation'}));const a=await r.json();result=a[0];}catch(e){const check=await latest().catch(()=>null);if(check?.snapshot_path===path)result=check;else{if(check&&revision(check)!==base)conflict=true;throw e;}}
 if(!result){conflict=true;throw Error('Conflito de revisão: outro dispositivo guardou uma versão mais recente.');}remote=result;local.rev=revision(result);local.dirty=seq!==generation;local.defaults=true;saveLocal();status(local.dirty?'Guardado; novas alterações pendentes.':'Sincronizado · revisão '+local.rev);if(old?.snapshot_path&&old.snapshot_path!==path){try{await api('/storage/v1/object/metrex-private',jsonOpts('DELETE',{prefixes:[old.snapshot_path]}));}catch(e){console.warn('Não foi possível limpar o backup anterior.',e);}}})().catch(e=>{local.dirty=true;saveLocal();status(errText(e)+' — dados locais preservados.',true);throw e;}).finally(()=>{saving=null;buttons();});try{await saving;}finally{if(local.dirty&&!conflict&&active&&seq>0&&manual===false){/* A falha fica visível; nova edição ou GUARDAR permite tentar novamente. */} }if(local.dirty&&!conflict)schedule();}
 window.MetrexCloud={scope:'',changed(){if(active&&!initializing)remember();},saveNow,imported(){if(!active)return;remember();initializing=true;active=false;buttons();mount().then(()=>displayFrame()).catch(e=>{initializing=false;status(errText(e),true);});}};
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginBtn').disabled=true;loginStatus('');try{await authToken('password',{email:$('email').value.trim(),password:$('pass').value});$('pass').value='';await start();}catch(e){loginStatus(errText(e));}finally{$('loginBtn').disabled=false;}};
-$('uploadBtn').onclick=async()=>{const f=$('appFile').files[0];if(!f)return $('setupStatus').textContent='Seleciona o ficheiro preparado.';$('uploadBtn').disabled=true;try{if(f.size>10*1024*1024)throw Error('Ficheiro superior a 10 MB.');const txt=await f.text();if(buildVersion(txt)!==CLOUD_LATEST||!txt.includes('window.metrexCloudBridge'))throw Error('Seleciona o ficheiro metrex-v61-cloud.html preparado.');const installed=await persistVersion(txt);source=installed.txt;sourcePath=installed.path;$('setupStatus').textContent='Aplicação guardada na cloud.';await openSource();}catch(e){$('setupStatus').textContent=errText(e);status(errText(e),true);}finally{$('uploadBtn').disabled=false;}};
+
 $('upgradeBtn').onclick=()=>{if(!upgrading&&active){$('versionMessage').textContent='';$('upgradeFile').click();}};
 $('versionUpgrade').onclick=()=>{if(!upgrading&&active){const next=automaticTarget(source||'');if(next){installCloudUpgrade(next,true);return;}$('versionMessage').textContent='Seleciona o ficheiro metrex-v61-cloud.html.';$('upgradeFile').click();}};
 function patchV51ToV52(src){if(buildVersion(src)!=='v51-cloud-1'||!src.includes('window.metrexCloudBridge'))return null;const before="result.splice(result.findIndex(([k])=>k==='nome')+1,0,...career);",after="result.splice(result.findIndex(([k])=>k==='aniversario')+1,0,...career);";if(src.split(before).length!==2||!src.includes('MAC METREX V51 Cloud')||!src.includes('function cadRoleSelect(')||!src.includes('</head>'))return null;return src.replace(before,after).replace('v51-cloud-1','v52-cloud-1').replace('MAC METREX V51 Cloud','MAC METREX V52 Cloud').replace('</head>',"<style id=\"cad-role-v52\">#cadastro .cad-table td[data-field=\"cargo\"] select.cad-role-select{appearance:auto!important;-webkit-appearance:menulist!important;background-image:none!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;padding:3px 6px!important;min-height:28px!important;color:var(--mt-ink,#30343c)!important;}#cadastro .cad-table td[data-field=\"ponderador\"] input.cad-auto-weight::placeholder{opacity:1!important;color:inherit!important;}</style>"+'</head>');}
@@ -170,8 +256,21 @@ async function automaticCloudUpgrade(){const next=automaticTarget(source||'');if
 $('saveBtn').onclick=()=>saveNow(true).catch(e=>status(errText(e),true));
 $('reloadBtn').onclick=async()=>{if(saving){status('Aguardar conclusão da gravação.');return;}if(local?.dirty&&!confirm('Existem alterações locais não guardadas. Se continuares, serão substituídas pela versão cloud. Exporta um BACKUP ZIP antes de recarregar. Continuar?'))return;try{await openSource({force:true});}catch(e){status(errText(e),true);}};
 $('exportBtn').onclick=()=>bridge?.exportLocal().catch(e=>status(errText(e),true));
-$('logoutBtn').onclick=async()=>{if(local?.dirty){try{await saveNow(true);}catch(e){if(!confirm('Não foi possível guardar. Queres sair e descartar as alterações locais? Exporta o backup primeiro se precisares dos dados.'))return;}}if(local?.dirty&&!confirm('Ainda existem alterações locais por guardar. Sair e descartá-las?'))return;clearTimeout(timer);active=false;frame?.remove();const prefix='metrex.cloud.v41:'+scope+':';for(const k of Object.keys(localStorage))if(k.startsWith(prefix))localStorage.removeItem(k);for(const n of ['metrex.cloud.v41.dump:','metrex.cloud.v41.ch:'])indexedDB.deleteDatabase(n+scope);try{await api('/auth/v1/logout',{method:'POST'});}catch{}sessionStorage.removeItem(CACHE+scope);sessionStorage.removeItem(SESSION);location.reload();};
+$('logoutBtn').onclick=async()=>{if(local?.dirty){try{await saveNow(true);}catch(e){if(!confirm('Não foi possível guardar. Queres sair e descartar as alterações locais? Exporta o backup primeiro se precisares dos dados.'))return;}}if(local?.dirty&&!confirm('Ainda existem alterações locais por guardar. Sair e descartá-las?'))return;clearTimeout(timer);active=false;frame?.remove();const prefix='metrex.cloud.v41:'+scope+':';for(const k of Object.keys(localStorage))if(k.startsWith(prefix))localStorage.removeItem(k);for(const n of ['metrex.cloud.v41.dump:','metrex.cloud.v41.ch:'])indexedDB.deleteDatabase(n+scope);try{await api('/auth/v1/logout',{method:'POST'});}catch{}sessionStorage.removeItem(CACHE+scope);sessionStorage.removeItem(SESSION);sessionStorage.removeItem(PASSWORD_LINK);location.reload();};
 installWindowsScrollbars(document);
 window.addEventListener('beforeunload',e=>{if(local?.dirty||saving){e.preventDefault();e.returnValue='';}});
-(async()=>{$('loginBtn').disabled=true;try{sessionStorage.removeItem('metrex.portal.oauth.pkce.v1');const url=new URL(location.href);if(url.searchParams.has('code')||url.searchParams.has('error')||new URLSearchParams(url.hash.slice(1)).has('access_token'))history.replaceState(null,'','/');session=JSON.parse(sessionStorage.getItem(SESSION)||'null');if(session)await start();}catch(e){session=null;sessionStorage.removeItem(SESSION);loginStatus('Sessão indisponível. Volta a entrar.');}finally{$('loginBtn').disabled=false;}})();
+(async()=>{$('loginBtn').disabled=true;try{
+  sessionStorage.removeItem('metrex.portal.oauth.pkce.v1');
+  const url=new URL(location.href),hash=new URLSearchParams(url.hash.slice(1)),type=hash.get('type');
+  const token=hash.get('access_token'),refresh=hash.get('refresh_token');
+  if(token||url.searchParams.has('code')||url.searchParams.has('error')||hash.has('error'))history.replaceState(null,'','/');
+  if(token&&refresh&&['invite','recovery'].includes(type)){
+    sessionSave({access_token:token,refresh_token:refresh,expires_at:Number(hash.get('expires_at'))||0,expires_in:Number(hash.get('expires_in'))||3600,token_type:'bearer'});
+    await start({forcePassword:true});
+  }else{
+    session=JSON.parse(sessionStorage.getItem(SESSION)||'null');
+    if(session)await start();
+    else if(url.searchParams.has('code')||hash.has('error')||url.searchParams.has('error'))loginStatus('O link de acesso não está disponível. Solicita um novo convite ao responsável ou entra com a palavra-passe inicial.');
+  }
+}catch(e){session=null;sessionStorage.removeItem(SESSION);sessionStorage.removeItem(PASSWORD_LINK);$('workspace').hidden=true;$('login').hidden=false;loginStatus('Sessão indisponível. Volta a entrar.');}finally{$('loginBtn').disabled=false;}})();
 </script></body></html>
