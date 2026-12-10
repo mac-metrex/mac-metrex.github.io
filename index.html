@@ -336,7 +336,7 @@ async function start({forcePassword=false}={}){
     scope=uid+':'+tab;window.MetrexCloud.scope=scope;
     try{local=JSON.parse(sessionStorage.getItem(CACHE+scope)||'null');}catch{local=null;}
     if(!local||!Number.isSafeInteger(local.rev))local={rev:0,dirty:false,defaults:false};
-    $('account').textContent=(me.email||'Conta autenticada')+(sharedMode?' · ESPAÇO PARTILHADO · EDIÇÃO':'');$('login').hidden=true;$('workspace').hidden=false;
+    const accountNames={'tiagofilipe@me.com':'TIAGO ALMEIDA','macedo2007@gmail.com':'ANDERSON MACEDO','miguelborges994@gmail.com':'MIGUEL BORGES'};const emailKey=String(me.email||'').trim().toLowerCase();$('account').textContent=accountNames[emailKey]||(me.email||'Conta autenticada');$('account').title=sharedMode?'ESPAÇO PARTILHADO · EDIÇÃO':'';$('login').hidden=true;$('workspace').hidden=false;
     $('setup').hidden=true;$('host').hidden=true;active=false;buttons();status('A preparar aplicação…');
     if(forcePassword)sessionStorage.setItem(PASSWORD_LINK,uid);
     if(sessionStorage.getItem(PASSWORD_LINK)===uid){setupView(me,true,'Define uma nova palavra-passe para continuar.');return;}
