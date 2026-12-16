@@ -370,7 +370,7 @@ function repairIosLinearDisplay(src){const start=src.indexOf("function iosSummar
 function repairAlDumpCadastroAndPendIcon(src){
  const start=src.indexOf('function alRoster(month=alSelectedMonth(),shop=activeShop){'),end=src.indexOf('function alMatchRow(',start);
  if(start>=0&&end>start){
-  const roster="function alRoster(month=alSelectedMonth(),shop=activeShop){\n if(!shopKey(shop)||shopKey(shop)!==shopKey(activeShop))return {people:[],loading:false,data:true};\n const names=new Set(),ids=new Set(),people=[];\n for(const p of objectivePeople()){const name=alName(p.nome),id=String(p.id||'');if(!name||names.has(name)||id&&ids.has(id))continue;names.add(name);if(id)ids.add(id);people.push(p);}\n return {people,loading:false,data:true};\n}\n";
+  const roster="function alRoster(month=alSelectedMonth(),shop=activeShop){\n if(!shopKey(shop)||shopKey(shop)!==shopKey(activeShop))return {people:[],loading:false,data:true};\n const names=new Set(),ids=new Set(),people=[];\n const registry=typeof cadRegistry!=='undefined'?cadRegistry:null;\n const local=typeof records!=='undefined'&&Array.isArray(records)?records:[];\n const inactive=local.filter(p=>p&&(typeof cadGroupOf==='function'?cadGroupOf(p)==='inactive':p.cadGroup==='inactive'));\n const archived=Array.isArray(registry?.inactive)?registry.inactive:[];\n for(const p of [...objectivePeople(),...inactive,...archived]){if(!p)continue;const name=alName(p.nome),id=String(p.id||'');if(!name||names.has(name)||id&&ids.has(id))continue;names.add(name);if(id)ids.add(id);people.push(p);}\n return {people,loading:false,data:true};\n}\n";
   src=src.slice(0,start)+roster+src.slice(end);
  }
  const pendStart=src.indexOf('function mtPendRender(){'),pendEnd=src.indexOf('const pair=el(',pendStart);
