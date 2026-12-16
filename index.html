@@ -401,7 +401,7 @@ function repairAlDumpGlobal(src){
  editFunction('function alSaveDraft(','function alColor(',[['const all=alDumpReadAll();all.shops[k]=d;metrexStorage.setItem(AL_DUMP_KEY,JSON.stringify(all));','if(k===alGlobalKey()){alGlobalSave(d);return;}const all=alDumpReadAll();all.shops[k]=d;metrexStorage.setItem(AL_DUMP_KEY,JSON.stringify(all));']]);
  editFunction('function alApplyAuto(','function alHistoryPool(',[["allowNoShop=false)","allowNoShop=false,global=false)"],["if(h.shop!==undefined&&!shopMatches","if(!global&&h.shop!==undefined&&!shopMatches"]]);
  editFunction('function alClipboardSetup(','function alDumpSetup(',[['shopKey(activeShop)','alGlobalKey()']]);
- editFunction('function alDumpSetup(','</script>',[['shopKey(activeShop)','alGlobalKey()']]);
+ editFunction('function alDumpSetup(','<'+ '/script>',[['shopKey(activeShop)','alGlobalKey()']]);
  editFunction('function alQueueSync(','function alInstallSync(',[['alDrafts.has(shopKey(activeShop))','alDrafts.has(alGlobalKey())']]);
  editFunction('function alInstallSync(','function alBoxButton(',[['alDrafts.has(shopKey(activeShop))','alDrafts.has(alGlobalKey())']]);
  src=src.replaceAll("!document.getElementById('al-dump-view').hidden&&!alDrafts.has(shopKey(activeShop))","!document.getElementById('al-dump-view').hidden&&!alDrafts.has(alGlobalKey())");
