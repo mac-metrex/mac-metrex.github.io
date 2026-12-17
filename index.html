@@ -292,6 +292,114 @@ function repairShortPeople126(src){
  if(end<0||src.includes('id="mt-short-people126"'))return src;
  return src.slice(0,end)+'<script id="mt-short-people126">'+"(function mtShortPeople126(){\n if(window.__shortPeople126)return;\n window.__shortPeople126=true;\n const skip='#cadastro,.cad-draw-name,.dump-view,[contenteditable]:not([contenteditable=\"false\"]),input,textarea,script,style,noscript,svg,template,.mt-short126';\n const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().replace(/\\s+/g,' ').toUpperCase();\n function directory(){\n  const names=new Set(),users=new Set();\n  try{\n   const source=[...records,...Object.values(cadRegistry.shops||{}).flat(),...(cadRegistry.inactive||[])];\n   for(const p of source){\n    if(!p?.nome||/^P\\s*[-–]|^(?:LOJA|TOTAL|FOTO LOJA)\\b/i.test(p.nome)||typeof shopList!=='undefined'&&shopList.some(x=>shopKey(x)===shopKey(p.nome)))continue;\n    for(const n of [p.nome,p.metrix,p.moviik])if(n)names.add(norm(String(n).replace(/\\s*\\([^()]*\\)\\s*$/,'')));\n    if(p.master)users.add(norm(p.master));\n   }\n  }catch{}\n  return {names,users};\n }\n const labels='.geral-person-label,.obj-person-label,.cha-person-name,.v360-name,.metrex-person-label,.employee-name,.person-name,.rx-person-name,.al-person,.ch-person,.tlmk-person,.bo-person,.tr-person,.mg-person,.ios-person,.al-name';\n const optionLabels=new WeakMap();\n function shorten(node,index){\n  const str=node.data,el=node.parentElement;\n  if(!el||str.length>220||!str.trim()||!str.trim().includes(' ')||el.closest(skip))return;\n  const m=str.match(/^(\\s*)(.*?)(\\s*\\(([\\w.-]+)\\))?(\\s*(?:[·|—]| - )\\s*[^\\n]+|\\s*)$/s);\n  if(!m)return;\n  const name=m[2].trim(),key=norm(name);\n  if(!key||/^(?:P\\s*[-–]|TOTAL\\b|LOJA\\b|SUBTOTAL\\b)/.test(key))return;\n  if(!index.names.has(key)&&!(m[4]&&index.users.has(norm(m[4])))&&!(el.closest(labels)&&/^[\\p{L}\\p{M}'’ .-]+$/u.test(name)))return;\n  const words=[...name.matchAll(/\\S+/g)];\n  if(words.length<2||words.length===2&&!m[3])return;\n  const first=words[0][0],last=words.at(-1),short=m[1]+first+' '+last[0]+m[5];\n  if(el.tagName==='OPTION'){\n   if(!el.hasAttribute('label')||optionLabels.has(el)||el.label===str){\n    if(!el.title)el.title=str.trim();if(el.label!==short)el.label=short;\n    optionLabels.set(el,short);\n   }\n   return;\n  }\n  const span=document.createElement('span');span.className='mt-short126';span.title=str.trim();\n  const hide=s=>{if(!s)return;const h=document.createElement('span');h.hidden=true;h.style.setProperty('display','none','important');h.textContent=s;span.append(h);};\n  span.append(m[1]+first);hide(name.slice(first.length,last.index-1));span.append(name.slice(last.index-1));hide(m[3]);span.append(m[5]);\n  if(span.textContent===str)node.replaceWith(span);\n }\n const pending=new Set();let frame=0;\n function flush(){\n  frame=0;const roots=[...pending];pending.clear();const idx=directory();\n  for(const root of roots){\n   if(!root.isConnected)continue;\n   if(root.nodeType===3){shorten(root,idx);continue;}\n   if(root.nodeType!==1||root.closest(skip))continue;\n   if(root.tagName==='OPTION'&&optionLabels.has(root)){root.removeAttribute('label');optionLabels.delete(root);}\n   const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeType===3?NodeFilter.FILTER_ACCEPT:n.matches(skip)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP;}});\n   const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);\n   for(const n of nodes)shorten(n,idx);\n  }\n }\n function queue(n){if(!n||n.nodeType===1&&n.classList.contains('mt-short126'))return;pending.add(n);if(!frame)frame=requestAnimationFrame(flush);}\n new MutationObserver(list=>{\n  for(const e of list){\n   if(e.target.nodeType===1&&e.target.tagName==='OPTION'){queue(e.target);continue;}\n   if(e.type==='characterData'){queue(e.target.parentElement?.tagName==='OPTION'?e.target.parentElement:e.target);continue;}\n   if(e.type==='attributes'){if(!e.target.hidden)queue(e.target);continue;}\n   for(const n of e.addedNodes)queue(n);\n  }\n }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});\n queue(document.body);\n})();\n"+'<'+'/script>'+src.slice(end);
 }
+function repairReports130(src){
+ if(src.includes('id="mt-reports130"'))return src;
+ const end=src.lastIndexOf('</body>');
+ if(end<0)return src;
+ function mtSnapshot130(module){
+  return ['reclamacoes','indice-reclamacoes','servicing','ivp'].includes(module);
+ }
+ function mtPerson130(raw){
+  const value=reportClean(raw), user=value.match(/\(([^()]+)\)$/)?.[1];
+  const found=mtReportPerson(value);
+  if(user&&found?.p?.master&&normalizedName(found.p.master)!==normalizedName(user))return null;
+  return found;
+ }
+ function mtRows130(rows,store){
+  const seen=new Map();
+  for(const row of rows||[]){
+   if(!Array.isArray(row))continue;
+   const val=reportClean(row[0]);
+   if(!val||/^(?:[-–—]+|(?:grand )?(?:sub)?total(?:\s.*)?|nif[_ ]lojista|lojista\s*\/\s*vendedor|delega[cç][aã]o|loja)$/i.test(val))continue;
+   const code=val.match(/\(([^()]+)\)$/)?.[1];
+   const p=store?null:mtReportDisplayIdentity(val).person;
+   const user=code||p?.master||(/^[a-z][a-z0-9._-]*$/i.test(val)?val:'');
+   const key=store?shopKey(val):user?'u:'+normalizedName(user).replace(/\s/g,''):p?.nif?'n:'+p.nif:'v:'+geralReportName(val);
+   const active=mtTrafficActivity120(row),old=seen.get(key);
+   const label=p?.nome?cadMetrixName(p):val;
+   const rank=label.includes('(')?2:label.includes(' ')?1:0;
+   const best=old&&old.active&&!active?old.row:row;
+   seen.set(key,{active:active||!!old?.active,row:best,label:old&&old.rank>rank?old.label:label,rank:Math.max(rank,old?.rank||0)});
+  }
+  return [...seen.values()].map(x=>[x.label,...x.row.slice(1)]);
+ }
+ function mtState130(module,state){
+  if(mtSnapshot130(module))for(const [k,v] of Object.entries(state))if(Array.isArray(v?.rows))v.rows=mtRows130(v.rows,k.endsWith('loja'));
+  return state;
+ }
+ const helpers=[mtSnapshot130,mtPerson130,mtRows130,mtState130].map(f=>f.toString()).join('\n');
+ let s=src.replace('function ensureReportState(moduleKey){',()=>helpers+'\nfunction ensureReportState(moduleKey){')
+ .replace('reportStates[moduleKey]=state;return state;', 'reportStates[moduleKey]=mtState130(moduleKey,state);return state;')
+ .replace(/function alReportRows\(module,month\)\{try\{return (JSON.parse[^;]+);/,(_,expr)=>'function alReportRows(module,month){try{return mtState130(module,'+expr+');')
+ .replace('const dayPlan122=base===',"const snapshot130=mtSnapshot130(base.slice(14,-3));const dayPlan122=base===")
+ .replace('const person=mtReportPerson(row[0]);shop=(dayPlan122','const person=snapshot130?mtPerson130(row[0]):mtReportPerson(row[0]);shop=(dayPlan122')
+ .replace("state[k]=base==='metrex-report-trafego-v1'", "state[k]=snapshot130?{title:part.title,rows:mtRows130([...(state[k]?.rows||[]),...part.rows],k.endsWith('loja'))}:base==='metrex-report-trafego-v1'")
+ .replace("if(!mtCleanReports.has(moduleKey)||moduleKey==='entradas')band.append(pasteBtn);","if(!mtCleanReports.has(moduleKey)&&moduleKey!=='reclamacoes')band.append(pasteBtn);")
+ .replace("function decorate(i){if(i.closest('.st-date-wrap')","function decorate(i){if(i.matches('#incentro-month,#ef-month,#matriz-month')||i.closest('.tr-calendar,.st-date-wrap')")
+ .replace("const part=moduleKey==='trafego'?mtTrafficVisible121(display122[blockConf.key],blockConf.key):state[blockConf.key];","const part=moduleKey==='trafego'?mtTrafficVisible121(display122[blockConf.key],blockConf.key):mtSnapshot130(moduleKey)&&blockConf.key.endsWith('al')?{...state[blockConf.key],rows:state[blockConf.key].rows.filter(mtTrafficActivity120)}:state[blockConf.key];")
+ .replace('for(const row of rows){if(moduleKey===\'valor\'&&valorHeaderRow(row))continue;',`const columns130=new Map();
+ for(let row of rows){
+ if(mtSnapshot130(moduleKey)){
+  const norm=v=>reportNormalize(v).replace(/[^a-z0-9]/g,'');
+  const first=norm(row[0]);
+  if(['loja','delegacao','niflojista','lojistavendedor'].includes(first)){
+   const target=blocks.find(b=>b.key.endsWith(['loja','delegacao'].includes(first)?'loja':'al'));
+   if(target){
+    block=target;
+    const names=row.map(v=>norm(v)==='ivpglobal'?'ivp':norm(v)),indices=target.headers.map((v,i)=>i?names.indexOf(norm(v)):0);
+    columns130.delete(target.key);
+    if(indices.every((j,i)=>j>=0||i>=target.headers.length-(target.optionalTrailing||0))){
+     columns130.set(target.key,indices);
+     if(moduleKey==='ivp'&&target.headers.at(-1)==='IVP')optionalCols.set(target.key,indices.length-1);
+     continue;
+    }
+    if(moduleKey==='indice-reclamacoes'&&names.length<target.headers.length){reportMessage('Faltam colunas no Índice de Reclamações. Copia a tabela completa.');return false;}
+   }
+  }
+ }
+ if(moduleKey==='valor'&&valorHeaderRow(row))continue;`)
+ .replace('let sourceRow=row;const extra=target.headers.at(-1);',`if(mtSnapshot130(moduleKey)){
+  const order=columns130.get(target.key),min=target.headers.length-(target.optionalTrailing||0);
+  if(row.length<min||!reportClean(row[0]))continue;
+  if(order){if(order.slice(0,min).some(i=>i>=row.length))continue;row=order.map(i=>row[i]??'');}
+  if(target.headers.at(-1)==='IVP'&&!optionalCols.has(target.key)&&row.length===target.headers.length)optionalCols.set(target.key,row.length-1);
+ }let sourceRow=row;const extra=target.headers.at(-1);`)
+ .replace("['USER / LOJA',...weeks.map(w=>w.slice(-3))]);for(const p of [{nome:activeShop,store:true},...people])","['COLABORADOR',...weeks.map(w=>w.slice(-3))]);for(const p of people)")
+ .replace("p.store?'shop':'person',activeShop);for(const w of weeks)","'person',mtPendShortName(cadMetrixName(p)));for(const w of weeks)")
+ .replace(/ const note=make\('p','cfg-note','% COMBINA: REGISTO SEMANAL MANUAL.*?comb.box.append\(note\);/,'')
+ .replace('// O Excel soma os AL listados, mas W7 (GAL total) consulta o total geral da pivot.','// PME: a loja inclui todos os movimentos filtrados, mesmo fora da lista de objetivos.')
+ .replace("const total=Array.from({length:10},(_,i)=>i===9?rptSum(rows,'gal'):entries.reduce((a,[,vals])=>a+vals[i],0));","const total=rptPmeMetrics(rows);")
+ .replace("roster.length?roster:shopPeople().concat(rows.map(r=>r.agent))","(roster.length?roster:shopPeople()).concat(rows.map(r=>r.agent))")
+ .replace("y:17,'font-size':12,fill:'currentColor'},'N.º de senhas'","y:17,'font-size':10,fill:'currentColor'},'N.º de senhas'")
+ .replace('<label>Colaborador<select id="st-person">','<label>Hoje<button type="button" id="st-today130" title="Filtrar pelo dia de hoje"></button></label><label>Colaborador<select id="st-person">')
+ .replace('function stDateDisplay(){',`function stDateDisplay(){document.getElementById('st-today130').textContent=stDateLabel(appLisbonISO());`)
+ .replace("document.getElementById('st-reset').addEventListener",`document.getElementById('st-today130').onclick=()=>{stFrom.value=stTo.value=appLisbonISO();renderStoreTraffic();};
+ document.getElementById('st-reset').addEventListener`)
+ .replace('id="st-reset" type="button">Todos os dados','id="st-reset" type="button"><svg aria-hidden="true" viewBox="0 0 1024 1024"><path d="M378.05 746.62H270.19a22.5 22.5 0 0 1-22.5-22.5V208a22.5 22.5 0 0 1 22.5-22.5h107.86a22.5 22.5 0 0 1 22.5 22.5v516.12a22.51 22.51 0 0 1-22.5 22.5z m-85.36-45h62.86V230.5h-62.86zM566.66 746.62H458.8a22.5 22.5 0 0 1-22.5-22.5V487.88a22.5 22.5 0 0 1 22.5-22.5h107.86a22.51 22.51 0 0 1 22.5 22.5v236.24a22.51 22.51 0 0 1-22.5 22.5z m-85.36-45h62.86V510.38H481.3zM762.34 746.62H654.48a22.5 22.5 0 0 1-22.5-22.5V343.43a22.5 22.5 0 0 1 22.5-22.5h107.86a22.5 22.5 0 0 1 22.5 22.5v380.69a22.51 22.51 0 0 1-22.5 22.5z m-85.36-45h62.86V365.93H677zM789.34 838.57H243.19a22.5 22.5 0 1 1 0-45h546.15a22.5 22.5 0 0 1 0 45z" fill="#333333" /></svg><span>Todos os dados</span>')
+ .replace('controls.append(cancel,copy,ai,apply);',`const chat=matrixButton('Abrir ChatGPT',()=>window.open('https://chatgpt.com/','_blank','noopener,noreferrer'),'');
+ chat.title='Abre o ChatGPT sem enviar dados. Copia o pedido e revê os dados antes de enviar.';
+ controls.append(cancel,copy,chat,ai,apply);`)
+ .replace('Pedido copiado. Cola-o na ferramenta de IA autorizada pela tua organização.','Pedido copiado. Abre o ChatGPT e revê os dados antes de enviar. Cola aqui a resposta para a validar e guardar.');
+ const css=`
+ html body #moviik-view #moviik-view-archive,html body #satisfacao-view #satisfacao-view-archive,
+ html body #quality-view #quality-month,html body #incentro-view #incentro-month,
+ html body #eficiencia-view .ch-month-label:has(#ef-month),html body #eficiencia-view #ef-month,
+ html body #al-dump-view #al-dump-month,html body #matriz-view #matriz-month{display:none!important}
+ html body #store-traffic .st-filters #st-reset{background:#DBEFC4!important;color:#233420!important;border:1px solid #b9d1a0!important;display:inline-flex!important;align-items:center;justify-content:center;gap:5px}
+ #store-traffic #st-reset svg{width:20px;height:20px;transform-origin:center 85%;animation:chart130 2.2s ease-in-out infinite}
+ @keyframes chart130{0%,55%,100%{transform:scaleY(1)}75%{transform:scaleY(.65)}}
+ @media(prefers-reduced-motion:reduce){#store-traffic #st-reset svg{animation:none}}
+ html body #treino-view #tr-head-actions .tr-calendar{position:relative!important;overflow:hidden!important}
+ html body #treino-view #tr-head-actions .tr-calendar input[type=date]{position:absolute!important;inset:0!important;width:100%!important;min-width:0!important;height:100%!important;opacity:0!important;cursor:pointer}
+ html body :is(#treino-view,#momentos-view) header{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important}
+ html body :is(#treino-view,#momentos-view) header h1{margin-right:auto!important;flex:1 1 auto!important}
+ html body :is(#treino-view,#momentos-view) header :is(.mt-universal-tools,.mom-tools,#tr-head-actions){flex:0 1 auto!important;margin-left:0!important;justify-content:flex-end!important;align-items:center!important;max-width:100%}
+ html body #matriz-view header button:not(.cad-back){box-sizing:border-box!important;flex:0 0 32px!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+ html body #matriz-view header button[hidden]{display:none!important}
+ `;
+ return s.replace('</head>',()=>'<style id="mt-reports130">'+css+'</style></head>');
+}
+
 function repairQuality127(src){
  if(src.includes('id="quality-export127"'))return src;
  const a=src.indexOf('function qualityMenuRow('),b=src.indexOf('function renderQualityMenu()',a),c=src.indexOf("document.getElementById('quality-note')",b),end=src.lastIndexOf('</body>');
@@ -305,7 +413,7 @@ function repairQuality127(src){
  const next=src.slice(0,a)+row.replace(eligible,'')+menu.slice(0,avg).replace('td.colSpan=9','td.colSpan=8')+'}\n '+src.slice(c,end);
  return next.replace("if(codes.length)return codes.length===1?codes[0]:null;",()=>"if(codes.length){if(codes.length===1)return codes[0];const sales=codes.filter(p=>cadGroupOf(p)==='sales'),uid=code(codes[0].master),tax=sisqualNif(codes[0].nif);return sales.length===1&&uid&&tax&&codes.every(p=>code(p.master)===uid&&sisqualNif(p.nif)===tax&&norm(p.nome)===norm(codes[0].nome))?sales[0]:null;}").replace(header,'').replace('function iconFor(btn,label){',"function iconFor(btn,label){if(btn.id==='quality-jpg127')return null;")+'<script id="quality-export127">'+code+'<'+'/script>'+src.slice(end);
 }
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
