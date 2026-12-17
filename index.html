@@ -337,7 +337,7 @@ function repairMonthlyNotes131(src){
  function rxPicker131(st,b){
   const c=st.ctx,bar=node('div','rx-actions'),sel=node('select','mt-inline-data-action');
   st.noteSelect131=sel;
-  sel.setAttribute('aria-label','Notas de reparação do mês');
+  sel.setAttribute('aria-label',st.def[1]+' · '+appMonthLabel(c.period));
   const current=st.data.docs.find(x=>x.id===st.docId);
   for(const x of st.data.docs)sel.add(new Option(appDateLabel(c.dates.get(x.id))+' · '+(x.form.note||'SEM NÚMERO'),x.id));
   if(!current){sel.add(new Option('SEM NOTAS EM '+appMonthLabel(c.period),''));sel.disabled=true;}
@@ -353,7 +353,7 @@ function repairMonthlyNotes131(src){
    if(!save(st)){st.data.docs=st.data.docs.filter(v=>v!==x);c.dates.delete(x.id);st.docId=current?.id||null;}
    render(st,false);
   };
-  addButton(bar,'Nova nota de reparação','＋',()=>{
+  addButton(bar,'Nova nota','＋',()=>{
    if(today().slice(0,7)===c.period){create(today());return;}
    if(bar.querySelector('input'))return;
    const input=node('input','mt-inline-data-action');input.type='date';input.min=c.period+'-01';input.max=c.end;
@@ -361,18 +361,43 @@ function repairMonthlyNotes131(src){
    bar.append(input);input.focus();input.showPicker?.();
   });
   if(current)addButton(bar,'Apagar registo','🗑',async()=>{
-   if(!await mtConfirm('Apagar esta nota de reparação?')||st.ctx!==c||st.docId!==current.id)return;
+   if(!await mtConfirm('Apagar esta nota?')||st.ctx!==c||st.docId!==current.id)return;
    try{if(rxSave131(st,true))render(st,false);}catch(e){status(st,e.message,true);}
   });
   b.append(bar);return current;
  }
  const helpers=[rxMonth131,rxSave131,rxPicker131].map(f=>f.toString()).join('\n');
- return src.replace('type="date" class="rx-period" id="rx-reparacao-period"','type="hidden" class="rx-period" id="rx-reparacao-period"')
+ function rxLinks132(){
+  const safe=document.createElement('button'),bag=document.createElement('button');
+  function button(el,id,title,svg,anchor,action){
+   el.id=id;el.type='button';el.className='mt-inline-data-action rx-link132';el.title=title;
+   el.setAttribute('aria-label',title);el.innerHTML=svg;el.onclick=action;anchor.before(el);
+  }
+  button(safe,'sacos-deposito132','Abrir Registo de Depósito Numerário',"<svg aria-hidden=\"true\" focusable=\"false\" fill=\"currentColor\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 442 442\" xml:space=\"preserve\"> <g> <path d=\"M432,0H10C4.477,0,0,4.478,0,10v422c0,5.522,4.477,10,10,10h422c5.523,0,10-4.478,10-10V10C442,4.478,437.523,0,432,0z M422,422H20V20h402V422z\"/> <path d=\"M273.901,148.188c-0.202-0.147-0.411-0.275-0.62-0.404C258.534,137.224,240.481,131,221,131s-37.534,6.224-52.281,16.784 c-0.209,0.129-0.418,0.258-0.62,0.404c-0.22,0.16-0.424,0.332-0.627,0.506C145.359,165.108,131,191.408,131,221 c0,49.626,40.374,90,90,90s90-40.374,90-90c0-29.592-14.359-55.892-36.472-72.306C274.325,148.521,274.121,148.348,273.901,148.188 z M221,251c-16.542,0-30-13.458-30-30s13.458-30,30-30s30,13.458,30,30S237.542,251,221,251z M253.618,159.092l-11.923,16.411 C235.384,172.62,228.38,171,221,171s-14.384,1.62-20.695,4.502l-11.923-16.411C198.129,153.935,209.226,151,221,151 S243.871,153.935,253.618,159.092z M172.216,170.868l11.914,16.399C175.981,196.166,171,208.011,171,221 c0,1.903,0.117,3.777,0.325,5.625l-19.293,6.269C151.366,229.026,151,225.056,151,221C151,201.359,159.143,183.593,172.216,170.868 z M158.218,251.914l19.303-6.272c7.024,12.344,19.14,21.429,33.479,24.352v20.281C187.799,286.94,168.243,272.191,158.218,251.914z M231,290.274v-20.281c14.339-2.923,26.456-12.008,33.479-24.352l19.303,6.272C273.757,272.191,254.201,286.94,231,290.274z M291,221c0,4.056-0.366,8.026-1.032,11.895l-19.293-6.269c0.208-1.848,0.325-3.723,0.325-5.625 c0-12.989-4.981-24.834-13.13-33.733l11.914-16.399C282.857,183.593,291,201.359,291,221z\"/> <path d=\"M50,349.997V382c0,5.522,4.477,10,10,10h322c5.523,0,10-4.478,10-10V154.111c0-5.522-4.477-10-10-10s-10,4.478-10,10V372 H70v-22.003c9.387-3.926,16-13.202,16-23.997v-50c0-10.795-6.613-20.071-16-23.997v-62.005c9.387-3.926,16-13.203,16-23.997v-50 c0-10.795-6.613-20.071-16-23.997V70h302v50c0,5.522,4.477,10,10,10s10-4.478,10-10V60c0-5.522-4.477-10-10-10H60 c-5.523,0-10,4.478-10,10v32.003C40.613,95.929,34,105.205,34,116v50c0,10.795,6.613,20.071,16,23.997v62.005 c-9.387,3.926-16,13.203-16,23.997v50C34,336.795,40.613,346.071,50,349.997z M66,276v50c0,3.309-2.691,6-6,6s-6-2.691-6-6v-50 c0-3.309,2.691-6,6-6S66,272.691,66,276z M54,166v-50c0-3.309,2.691-6,6-6s6,2.691,6,6v50c0,3.309-2.691,6-6,6S54,169.309,54,166z\" /> </g> </svg>",document.getElementById('sacos-month-label'),()=>window.openDaf('deposito'));
+  const date=document.getElementById('deposito-date');
+  button(bag,'deposito-sacos132','Abrir Registo Sacos Trablisa Esegur',"<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-width=\"3\" stroke=\"currentColor\" fill=\"none\"><path d=\"M49.19,56.3H14.81L16,34.86A15.46,15.46,0,0,1,31.44,20.25h1.83A14.71,14.71,0,0,1,48,34.15Z\"/><path d=\"M27.38,20.8,19.72,6.34a.49.49,0,0,1,.52-.72l4.65.77a46,46,0,0,0,14.76,0l5.11-.81a.5.5,0,0,1,.51.75L36.85,20.48\"/><line x1=\"28.23\" y1=\"12.1\" x2=\"30.73\" y2=\"20.25\" stroke-linecap=\"round\"/><line x1=\"35.14\" y1=\"13.75\" x2=\"33.79\" y2=\"20.26\" stroke-linecap=\"round\"/><path d=\"M40.47,46.67A9.23,9.23,0,1,1,38.73,31\"/><line x1=\"20.99\" y1=\"37.1\" x2=\"36.36\" y2=\"37.1\"/><line x1=\"20.99\" y1=\"41.79\" x2=\"34.51\" y2=\"41.79\"/></svg>",date.closest('.mt-pt-picker')||date,()=>window.openSacos());
+ }
+ const style132=`<style id="rx-links132">
+ html body #sacos-view #sacos-month-label{display:none!important}
+ html body :is(#sacos-view,#deposito-view) button.rx-link132{display:inline-grid!important;place-items:center;box-sizing:border-box!important;flex:0 0 32px;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;border-radius:8px;border:1px solid var(--mt-border,#c9cdd0);background:var(--mt-card,#fff);color:var(--mt-green,#6f9f00);cursor:pointer}
+ html body :is(#sacos-view,#deposito-view) button.rx-link132:hover{border-color:var(--mt-green,#6f9f00);background:var(--mt-soft,#edf4d7)}
+ .rx-link132 svg{width:19px;height:19px;pointer-events:none}
+ @media(prefers-reduced-motion:no-preference){#sacos-deposito132 svg g path:nth-child(2){transform-box:fill-box;transform-origin:center;animation:safe132 3s ease-in-out infinite}}
+ @keyframes safe132{0%,45%,100%{transform:rotate(0)}65%{transform:rotate(90deg)}85%{transform:rotate(-25deg)}}
+ </style>`;
+ return src.replace('</head>',()=>style132+'</head>')
+ .replace('window.openDaf=id=>controllers[id]?.open();',m=>m+'('+rxLinks132.toString()+')();')
+ .replace('type="month" class="rx-period" id="rx-gadsa-period"','type="hidden" class="rx-period" id="rx-gadsa-period"')
+ .replace('function load(st){st.ctx=null;', "function load(st){st.ctx=null;if(st.k==='gadsa')st.period.value=APP_REFERENCE_MONTH;")
+ .replace('type="date" class="rx-period" id="rx-substituicao-period"','type="hidden" class="rx-period" id="rx-substituicao-period"')
+ .replace("substituicao:['rh-nota-substituicao','NOTA DE SUBSTITUIÇÃO','date']","substituicao:['rh-nota-substituicao','NOTA DE SUBSTITUIÇÃO','month']")
+ .replace('appDateLabel(st.period.value),343,443','appDateLabel(st.ctx.dates.get(st.docId)),343,443')
+ .replace('type="date" class="rx-period" id="rx-reparacao-period"','type="hidden" class="rx-period" id="rx-reparacao-period"')
  .replace("reparacao:['rh-nota-reparacao','NOTA DE REPARAÇÃO','date']","reparacao:['rh-nota-reparacao','NOTA DE REPARAÇÃO','month']")
- .replace('function load(st){st.ctx=null;',()=>helpers+"\nfunction load(st){if(st.k==='reparacao'){try{return rxMonth131(st);}catch(e){status(st,e.message,true);return false;}}st.ctx=null;")
- .replace('try{metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));',"try{if(st.k==='reparacao')return rxSave131(st);metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));")
- .replace("d=docPicker(st,b,'NOTA'),f=d.form","d=sub?docPicker(st,b,'NOTA'):rxPicker131(st,b);if(!d)return;const f=d.form")
- .replace("function printNote(st){const sub=", "function printNote(st){if(st.k==='reparacao'&&!st.ctx.dates.has(st.docId))throw Error('Seleciona uma nota de reparação.');const sub=")
+ .replace('function load(st){st.ctx=null;',()=>helpers+"\nfunction load(st){if(['reparacao','substituicao'].includes(st.k)){try{return rxMonth131(st);}catch(e){status(st,e.message,true);return false;}}st.ctx=null;")
+ .replace('try{metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));',"try{if(['reparacao','substituicao'].includes(st.k))return rxSave131(st);metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));")
+ .replace("d=docPicker(st,b,'NOTA'),f=d.form","d=rxPicker131(st,b);if(!d)return;const f=d.form")
+ .replace("function printNote(st){const sub=", "function printNote(st){if(!st.ctx.dates.has(st.docId))throw Error('Seleciona uma nota.');const sub=")
  .replace('appDateLabel(st.period.value),335,468','appDateLabel(st.ctx.dates.get(st.docId)),335,468');
 }
 
