@@ -292,6 +292,90 @@ function repairShortPeople126(src){
  if(end<0||src.includes('id="mt-short-people126"'))return src;
  return src.slice(0,end)+'<script id="mt-short-people126">'+"(function mtShortPeople126(){\n if(window.__shortPeople126)return;\n window.__shortPeople126=true;\n const skip='#cadastro,.cad-draw-name,.dump-view,[contenteditable]:not([contenteditable=\"false\"]),input,textarea,script,style,noscript,svg,template,.mt-short126';\n const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().replace(/\\s+/g,' ').toUpperCase();\n function directory(){\n  const names=new Set(),users=new Set();\n  try{\n   const source=[...records,...Object.values(cadRegistry.shops||{}).flat(),...(cadRegistry.inactive||[])];\n   for(const p of source){\n    if(!p?.nome||/^P\\s*[-–]|^(?:LOJA|TOTAL|FOTO LOJA)\\b/i.test(p.nome)||typeof shopList!=='undefined'&&shopList.some(x=>shopKey(x)===shopKey(p.nome)))continue;\n    for(const n of [p.nome,p.metrix,p.moviik])if(n)names.add(norm(String(n).replace(/\\s*\\([^()]*\\)\\s*$/,'')));\n    if(p.master)users.add(norm(p.master));\n   }\n  }catch{}\n  return {names,users};\n }\n const labels='.geral-person-label,.obj-person-label,.cha-person-name,.v360-name,.metrex-person-label,.employee-name,.person-name,.rx-person-name,.al-person,.ch-person,.tlmk-person,.bo-person,.tr-person,.mg-person,.ios-person,.al-name';\n const optionLabels=new WeakMap();\n function shorten(node,index){\n  const str=node.data,el=node.parentElement;\n  if(!el||str.length>220||!str.trim()||!str.trim().includes(' ')||el.closest(skip))return;\n  const m=str.match(/^(\\s*)(.*?)(\\s*\\(([\\w.-]+)\\))?(\\s*(?:[·|—]| - )\\s*[^\\n]+|\\s*)$/s);\n  if(!m)return;\n  const name=m[2].trim(),key=norm(name);\n  if(!key||/^(?:P\\s*[-–]|TOTAL\\b|LOJA\\b|SUBTOTAL\\b)/.test(key))return;\n  if(!index.names.has(key)&&!(m[4]&&index.users.has(norm(m[4])))&&!(el.closest(labels)&&/^[\\p{L}\\p{M}'’ .-]+$/u.test(name)))return;\n  const words=[...name.matchAll(/\\S+/g)];\n  if(words.length<2||words.length===2&&!m[3])return;\n  const first=words[0][0],last=words.at(-1),short=m[1]+first+' '+last[0]+m[5];\n  if(el.tagName==='OPTION'){\n   if(!el.hasAttribute('label')||optionLabels.has(el)||el.label===str){\n    if(!el.title)el.title=str.trim();if(el.label!==short)el.label=short;\n    optionLabels.set(el,short);\n   }\n   return;\n  }\n  const span=document.createElement('span');span.className='mt-short126';span.title=str.trim();\n  const hide=s=>{if(!s)return;const h=document.createElement('span');h.hidden=true;h.style.setProperty('display','none','important');h.textContent=s;span.append(h);};\n  span.append(m[1]+first);hide(name.slice(first.length,last.index-1));span.append(name.slice(last.index-1));hide(m[3]);span.append(m[5]);\n  if(span.textContent===str)node.replaceWith(span);\n }\n const pending=new Set();let frame=0;\n function flush(){\n  frame=0;const roots=[...pending];pending.clear();const idx=directory();\n  for(const root of roots){\n   if(!root.isConnected)continue;\n   if(root.nodeType===3){shorten(root,idx);continue;}\n   if(root.nodeType!==1||root.closest(skip))continue;\n   if(root.tagName==='OPTION'&&optionLabels.has(root)){root.removeAttribute('label');optionLabels.delete(root);}\n   const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeType===3?NodeFilter.FILTER_ACCEPT:n.matches(skip)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP;}});\n   const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);\n   for(const n of nodes)shorten(n,idx);\n  }\n }\n function queue(n){if(!n||n.nodeType===1&&n.classList.contains('mt-short126'))return;pending.add(n);if(!frame)frame=requestAnimationFrame(flush);}\n new MutationObserver(list=>{\n  for(const e of list){\n   if(e.target.nodeType===1&&e.target.tagName==='OPTION'){queue(e.target);continue;}\n   if(e.type==='characterData'){queue(e.target.parentElement?.tagName==='OPTION'?e.target.parentElement:e.target);continue;}\n   if(e.type==='attributes'){if(!e.target.hidden)queue(e.target);continue;}\n   for(const n of e.addedNodes)queue(n);\n  }\n }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});\n queue(document.body);\n})();\n"+'<'+'/script>'+src.slice(end);
 }
+function repairMonthlyNotes131(src){
+ if(src.includes('function rxMonth131('))return src;
+ function rxMonth131(st){
+  const month=APP_REFERENCE_MONTH;
+  st.period.value=month;
+  st.data=initial(st.k,month);
+  st.ctx=null;
+  if(!activeShop||!validPeriod('month',month))return false;
+  const dates=new Map(),days=new Map(),end=appMonthEnd(month);
+  for(let n=Number(end.slice(-2));n>0;n--){
+   const date=month+'-'+String(n).padStart(2,'0'),key=keyFor(st.k,date);
+   const raw=metrexStorage.getItem(key);
+   if(!raw)continue;
+   const data=JSON.parse(raw);
+   if(!Array.isArray(data?.docs))throw Error('Formato inválido em '+appDateLabel(date));
+   days.set(date,{data,raw});
+   for(const doc of data.docs.slice().reverse()){
+    if(!doc?.id||!doc.form||dates.has(doc.id))throw Error('Nota inválida ou repetida em '+appDateLabel(date));
+    dates.set(doc.id,date);st.data.docs.push(doc);
+   }
+  }
+  st.ctx={shop:shopKey(activeShop),period:month,dates,days,end};
+  if(!dates.has(st.docId))st.docId=st.data.docs[0]?.id||null;
+  return true;
+ }
+ function rxSave131(st,remove=false){
+  const c=st.ctx,d=st.data.docs.find(x=>x.id===st.docId);
+  if(!d&&!remove)return true;
+  if(!c||!d||st.root.hidden||c.shop!==shopKey(activeShop)||c.period!==APP_REFERENCE_MONTH||st.period.value!==c.period)return false;
+  const date=c.dates.get(d.id);
+  if(!date||!date.startsWith(c.period+'-'))return false;
+  const key=keyFor(st.k,date),prev=c.days.get(date);
+  if((metrexStorage.getItem(key)||null)!==(prev?.raw||null))throw Error('Os dados foram alterados. Volta a abrir as notas.');
+  const data={...(prev?.data||initial(st.k,date))};
+  data.docs=st.data.docs.filter(x=>c.dates.get(x.id)===date&&(!remove||x!==d)).reverse();
+  const raw=JSON.stringify(data);
+  metrexStorage.setItem(key,raw);
+  c.days.set(date,{data,raw});
+  if(remove){st.data.docs=st.data.docs.filter(x=>x!==d);c.dates.delete(d.id);st.docId=st.data.docs[0]?.id||null;}
+  else if(st.noteSelect131)st.noteSelect131.options[st.noteSelect131.selectedIndex].textContent=appDateLabel(date)+' · '+(d.form.note||'SEM NÚMERO');
+  status(st,'REGISTO GUARDADO.');return true;
+ }
+ function rxPicker131(st,b){
+  const c=st.ctx,bar=node('div','rx-actions'),sel=node('select','mt-inline-data-action');
+  st.noteSelect131=sel;
+  sel.setAttribute('aria-label','Notas de reparação do mês');
+  const current=st.data.docs.find(x=>x.id===st.docId);
+  for(const x of st.data.docs)sel.add(new Option(appDateLabel(c.dates.get(x.id))+' · '+(x.form.note||'SEM NÚMERO'),x.id));
+  if(!current){sel.add(new Option('SEM NOTAS EM '+appMonthLabel(c.period),''));sel.disabled=true;}
+  else sel.value=current.id;
+  sel.onchange=()=>{st.docId=sel.value;render(st,false);};
+  bar.append(sel);
+  const create=date=>{
+   if(st.ctx!==c||!validPeriod('date',date)||date.slice(0,7)!==c.period)return;
+   const x={id:uid(),form:{},rows:[]};
+   c.dates.set(x.id,date);st.data.docs.unshift(x);st.docId=x.id;
+   st.data.docs.sort((a,b)=>c.dates.get(b.id).localeCompare(c.dates.get(a.id)));
+   st.noteSelect131=null;
+   if(!save(st)){st.data.docs=st.data.docs.filter(v=>v!==x);c.dates.delete(x.id);st.docId=current?.id||null;}
+   render(st,false);
+  };
+  addButton(bar,'Nova nota de reparação','＋',()=>{
+   if(today().slice(0,7)===c.period){create(today());return;}
+   if(bar.querySelector('input'))return;
+   const input=node('input','mt-inline-data-action');input.type='date';input.min=c.period+'-01';input.max=c.end;
+   input.setAttribute('aria-label','Data da nova nota');input.onchange=()=>create(input.value);
+   bar.append(input);input.focus();input.showPicker?.();
+  });
+  if(current)addButton(bar,'Apagar registo','🗑',async()=>{
+   if(!await mtConfirm('Apagar esta nota de reparação?')||st.ctx!==c||st.docId!==current.id)return;
+   try{if(rxSave131(st,true))render(st,false);}catch(e){status(st,e.message,true);}
+  });
+  b.append(bar);return current;
+ }
+ const helpers=[rxMonth131,rxSave131,rxPicker131].map(f=>f.toString()).join('\n');
+ return src.replace('type="date" class="rx-period" id="rx-reparacao-period"','type="hidden" class="rx-period" id="rx-reparacao-period"')
+ .replace("reparacao:['rh-nota-reparacao','NOTA DE REPARAÇÃO','date']","reparacao:['rh-nota-reparacao','NOTA DE REPARAÇÃO','month']")
+ .replace('function load(st){st.ctx=null;',()=>helpers+"\nfunction load(st){if(st.k==='reparacao'){try{return rxMonth131(st);}catch(e){status(st,e.message,true);return false;}}st.ctx=null;")
+ .replace('try{metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));',"try{if(st.k==='reparacao')return rxSave131(st);metrexStorage.setItem(st.ctx.key,JSON.stringify(st.data));")
+ .replace("d=docPicker(st,b,'NOTA'),f=d.form","d=sub?docPicker(st,b,'NOTA'):rxPicker131(st,b);if(!d)return;const f=d.form")
+ .replace("function printNote(st){const sub=", "function printNote(st){if(st.k==='reparacao'&&!st.ctx.dates.has(st.docId))throw Error('Seleciona uma nota de reparação.');const sub=")
+ .replace('appDateLabel(st.period.value),335,468','appDateLabel(st.ctx.dates.get(st.docId)),335,468');
+}
+
 function repairReports130(src){
  if(src.includes('id="mt-reports130"'))return src;
  const end=src.lastIndexOf('</body>');
@@ -413,7 +497,7 @@ function repairQuality127(src){
  const next=src.slice(0,a)+row.replace(eligible,'')+menu.slice(0,avg).replace('td.colSpan=9','td.colSpan=8')+'}\n '+src.slice(c,end);
  return next.replace("if(codes.length)return codes.length===1?codes[0]:null;",()=>"if(codes.length){if(codes.length===1)return codes[0];const sales=codes.filter(p=>cadGroupOf(p)==='sales'),uid=code(codes[0].master),tax=sisqualNif(codes[0].nif);return sales.length===1&&uid&&tax&&codes.every(p=>code(p.master)===uid&&sisqualNif(p.nif)===tax&&norm(p.nome)===norm(codes[0].nome))?sales[0]:null;}").replace(header,'').replace('function iconFor(btn,label){',"function iconFor(btn,label){if(btn.id==='quality-jpg127')return null;")+'<script id="quality-export127">'+code+'<'+'/script>'+src.slice(end);
 }
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
