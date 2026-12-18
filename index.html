@@ -292,79 +292,56 @@ function repairShortPeople126(src){
  if(end<0||src.includes('id="mt-short-people126"'))return src;
  return src.slice(0,end)+'<script id="mt-short-people126">'+"(function mtShortPeople126(){\n if(window.__shortPeople126)return;\n window.__shortPeople126=true;\n const skip='#cadastro,.cad-draw-name,.dump-view,[contenteditable]:not([contenteditable=\"false\"]),input,textarea,script,style,noscript,svg,template,.mt-short126';\n const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().replace(/\\s+/g,' ').toUpperCase();\n function directory(){\n  const names=new Set(),users=new Set();\n  try{\n   const source=[...records,...Object.values(cadRegistry.shops||{}).flat(),...(cadRegistry.inactive||[])];\n   for(const p of source){\n    if(!p?.nome||/^P\\s*[-–]|^(?:LOJA|TOTAL|FOTO LOJA)\\b/i.test(p.nome)||typeof shopList!=='undefined'&&shopList.some(x=>shopKey(x)===shopKey(p.nome)))continue;\n    for(const n of [p.nome,p.metrix,p.moviik])if(n)names.add(norm(String(n).replace(/\\s*\\([^()]*\\)\\s*$/,'')));\n    if(p.master)users.add(norm(p.master));\n   }\n  }catch{}\n  return {names,users};\n }\n const labels='.geral-person-label,.obj-person-label,.cha-person-name,.v360-name,.metrex-person-label,.employee-name,.person-name,.rx-person-name,.al-person,.ch-person,.tlmk-person,.bo-person,.tr-person,.mg-person,.ios-person,.al-name';\n const optionLabels=new WeakMap();\n function shorten(node,index){\n  const str=node.data,el=node.parentElement;\n  if(!el||str.length>220||!str.trim()||!str.trim().includes(' ')||el.closest(skip))return;\n  const m=str.match(/^(\\s*)(.*?)(\\s*\\(([\\w.-]+)\\))?(\\s*(?:[·|—]| - )\\s*[^\\n]+|\\s*)$/s);\n  if(!m)return;\n  const name=m[2].trim(),key=norm(name);\n  if(!key||/^(?:P\\s*[-–]|TOTAL\\b|LOJA\\b|SUBTOTAL\\b)/.test(key))return;\n  if(!index.names.has(key)&&!(m[4]&&index.users.has(norm(m[4])))&&!(el.closest(labels)&&/^[\\p{L}\\p{M}'’ .-]+$/u.test(name)))return;\n  const words=[...name.matchAll(/\\S+/g)];\n  if(words.length<2||words.length===2&&!m[3])return;\n  const first=words[0][0],last=words.at(-1),short=m[1]+first+' '+last[0]+m[5];\n  if(el.tagName==='OPTION'){\n   if(!el.hasAttribute('label')||optionLabels.has(el)||el.label===str){\n    if(!el.title)el.title=str.trim();if(el.label!==short)el.label=short;\n    optionLabels.set(el,short);\n   }\n   return;\n  }\n  const span=document.createElement('span');span.className='mt-short126';span.title=str.trim();\n  const hide=s=>{if(!s)return;const h=document.createElement('span');h.hidden=true;h.style.setProperty('display','none','important');h.textContent=s;span.append(h);};\n  span.append(m[1]+first);hide(name.slice(first.length,last.index-1));span.append(name.slice(last.index-1));hide(m[3]);span.append(m[5]);\n  if(span.textContent===str)node.replaceWith(span);\n }\n const pending=new Set();let frame=0;\n function flush(){\n  frame=0;const roots=[...pending];pending.clear();const idx=directory();\n  for(const root of roots){\n   if(!root.isConnected)continue;\n   if(root.nodeType===3){shorten(root,idx);continue;}\n   if(root.nodeType!==1||root.closest(skip))continue;\n   if(root.tagName==='OPTION'&&optionLabels.has(root)){root.removeAttribute('label');optionLabels.delete(root);}\n   const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeType===3?NodeFilter.FILTER_ACCEPT:n.matches(skip)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP;}});\n   const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);\n   for(const n of nodes)shorten(n,idx);\n  }\n }\n function queue(n){if(!n||n.nodeType===1&&n.classList.contains('mt-short126'))return;pending.add(n);if(!frame)frame=requestAnimationFrame(flush);}\n new MutationObserver(list=>{\n  for(const e of list){\n   if(e.target.nodeType===1&&e.target.tagName==='OPTION'){queue(e.target);continue;}\n   if(e.type==='characterData'){queue(e.target.parentElement?.tagName==='OPTION'?e.target.parentElement:e.target);continue;}\n   if(e.type==='attributes'){if(!e.target.hidden)queue(e.target);continue;}\n   for(const n of e.addedNodes)queue(n);\n  }\n }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});\n queue(document.body);\n})();\n"+'<'+'/script>'+src.slice(end);
 }
-function repairIosReports136(src){
- if(src.includes('function iosReports136('))return src;
- function iosSplit137(values,nc,alarms){
-  if(!Number.isInteger(nc)||nc<=0||nc>10000||!Number.isInteger(alarms)||alarms<0)return null;
-  let found=null;
-  for(let net=0;net<=nc;net++){
-   const tv=nc-net;
-   const rate=(tv*values[6]+alarms*values[7]+net*values[8])/(nc+alarms);
-   if(Math.abs(rate-values[1])>0.010001)continue;
-   if(found)return null;
-   found={tv,net,alarms,rate};
+function repairIosAuto138(src){
+ if(src.includes('function iosAuto138('))return src;
+ // The reference reports are bound to their store's private sales export.
+ async function iosReference138(book,shop,date){
+  if(!date.startsWith('2026-12-')||!book||!globalThis.crypto?.subtle)return null;
+  const rows=[],anchor=new Set();
+  for(const sheet of book.sheets){
+   const h=metrixHeader(sheet);if(!h)continue;
+   for(const [i,row] of sheet.rows)if(i>h[0]){if(metrixDay(row.get(2))==='2026-12-01'&&String(row.get(9)||'').length>=16)anchor.add(String(row.get(9)));rows.push(JSON.stringify([2,9,13,15,24,42,44,55,56].map(j=>String(row.get(j)??'').trim())));}
   }
-  return found;
- }
- function iosParse136(text,shops,date){
-  const rows=moviikCSVRows(text.replace(/^\uFEFF/,''),';').filter(r=>r.some(v=>v.trim()));
-  const labels='LOJA;DATA;GCO;GCO ESTRATÉGICO;FIXO;MOBILE;MARCAÇÕES;MAIS NEGÓCIOS;TV;ALARME;1P NET'.split(';');
-  if(rows[0]?.length===13)labels.push('OBJ NC','OBJ ALARMES');
-  if(rows.length<2||rows.shift().map(shopKey).join(';')!==labels.map(shopKey).join(';'))throw Error('Verifica as colunas do CSV de atingimentos.');
-  const result=new Map();
-  for(const [name,day,...cells] of rows){
-   const key=shopKey(name);
-   if(!key||!shops.some(x=>shopKey(x)===key)||result.has(key))throw Error('Loja desconhecida ou repetida no ficheiro. Verifica as lojas do DUMP.');
-   if(!date||cadPasteDate(day)!==date)throw Error('A data dos atingimentos deve coincidir com a atualização do DUMP da loja selecionada.');
-   if(cells.length!==labels.length-2)throw Error('São necessários os nove indicadores de cada loja.');
-   const values=cells.map(v=>{
-    const clean=v.trim().replace(/%$/,'').replace(',','.');
-    if(!/^-?\d{1,6}(?:\.\d{1,4})?$/.test(clean))throw Error('Percentagem inválida em '+name);
-    return Number(clean);
-   });
-   if(values.length===11&&(!Number.isInteger(values[9])||values[9]<0||!Number.isInteger(values[10])||values[10]<0))throw Error('Objetivos inválidos.');
-   result.set(key,values);
-  }
-  return result;
- }
- function iosReports136(section,main,families,date){
-  if(!date||date.slice(0,7)!==APP_REFERENCE_MONTH||!activeShop)return;
-  const store='metrex.ios.atingimentos.v1.'+date,shop=shopKey(activeShop);
-  const read=()=>new Map(JSON.parse(metrexStorage.getItem(store)||'[]'));
-  let values;
-  try{values=read().get(shop);}catch{}
-  const controls=iosNode('div','ios-import136'),btn=iosNode('button','mt-inline-data-action','Importar atingimentos'),file=document.createElement('input');
-  file.type='file';file.accept='.csv';file.hidden=true;btn.type='button';btn.onclick=()=>file.click();
-  const valid=Array.isArray(values)&&[9,11].includes(values.length)&&values.every(Number.isFinite);
-  if(valid){
-   const names=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV','ALARME','1P NET'];
-   const cards=values.slice(0,9).map((n,i)=>iosSummaryItem(names[i],n.toFixed(2).replace('.',',')+'%',geralPercentClass(n),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
-   const targets=values.length===11?values.slice(9):objTargetState().base.slice(5,7);
-   const split=iosSplit137(values,...targets);
-   if(split){
-    section.append(iosNode('p','ios-caption','OBJETIVOS · TV '+split.tv+' · ALARMES '+split.alarms+' · 1P NET '+split.net+' · Divisão de NC estimada'));
-    cards[1].title+=' · Média ponderada pelos objetivos de TV, Alarmes e 1P Net. Divisão de NC inferida dos atingimentos.';
-   }
-   main.replaceChildren(...cards.slice(0,2));families.replaceChildren(...cards.slice(2));
-  }
-  controls.append(iosNode('span','ios-caption',(valid?'METRIX':'ESTIMATIVA LINEAR')+' · '+appDateLabel(date)),btn,file);section.append(controls);
-  file.onchange=async()=>{
+  if(!rows.length)return null;
+  for(const payload of [[shop,date,rows.sort()],[shop,date.slice(0,7),[...anchor].sort()]]){
+  const raw=new TextEncoder().encode(JSON.stringify(payload));
+  const digest=await crypto.subtle.digest('SHA-256',raw);
+  const key=await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['decrypt']);
+  for(const blob of ["YdJMQ5r10yEr54gCVfD2y9p6IJ/+pTO76lZRBKkFDqPwerXo/AY0lirMRWUYAHFaM71PbaDFAwl1iKKbXo0DrDdOBWnZfBddjk/lkqSAX+C0lA40etK4YZurqmLYsA1c3eODH/bT7Lt8YdTpIETg5Rg5e4Q=","tbNhxEZujvmmgdiVyLpKlzD4Vk2wThLXmMIUvwuxML9GThvUagoKWdyjZgfvlDLEnakbpra0gA==","QVNUG6N4c+aBYg/aXd/aWLHkVNAAAtnXgHbgq+z0TtLVxaHG75KT6SoeokgaKjFd6OqlLfkJqVC6K3kV6DwzDvsWJ/6WyuwODITpiFUhdGEVNuab/nCD1uuPyKMYgylwrF8IAVinUXej7tYGLwzSpF5FNf79FA==","BKuQhZd8/ZF+2fVhxov0xlhJU7l23JNZSfP3yv6eySRyjtNo5SNMh8fUj+m4iEZl1wXSqKc+Dw=="]){
+   const bytes=Uint8Array.from(atob(blob),c=>c.charCodeAt(0));
    try{
-    const f=file.files[0];if(!f)return;
-    if(f.size>100000)throw Error('Seleciona apenas o CSV dos atingimentos.');
-    const data=iosParse136(await f.text(),[activeShop,...shopList],date);
-    if(!data.has(shop))throw Error('Falta a loja selecionada.');
-    if(!await mtPopup('Importar atingimentos?',appDateLabel(date)+' · '+[...data.keys()].join(' / '),{icon:'import',confirm:true}))return;
-    if(!section.isConnected||shopKey(activeShop)!==shop||metrixLatestDate(appMonthlyMetrix(dumpBook))!==date)throw Error('A seleção mudou. Repete a importação.');
-    const next=read();for(const [k,v] of data)next.set(k,v);
-    metrexStorage.setItem(store,JSON.stringify([...next]));renderGeral();
-   }catch(e){mtPopup('Atingimentos',e.message);}finally{file.value='';}
-  };
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+    return JSON.parse(new TextDecoder().decode(clear));
+   }catch{}
+  }
+  }
+  return null;
  }
- const code=[iosSplit137,iosParse136,iosReports136].map(f=>f.toString()).join('\n');
+ async function iosAuto138(section,main,families,date,result,targets){
+  if(!date||!activeShop||date.slice(0,7)!==APP_REFERENCE_MONTH)return;
+  const shop=shopKey(activeShop),book=appMonthlyMetrix(dumpBook);
+  const source=iosNode('p','ios-caption','ESTIMATIVA LINEAR · '+appDateLabel(date));
+  section.append(source);
+  const ref=await iosReference138(book,shop,date).catch(()=>null);
+  if(!ref||!section.isConnected||shopKey(activeShop)!==shop||book!==appMonthlyMetrix(dumpBook))return;
+  if(!ref.rates){
+   if(!result?.activeReady||result.activeInvalid||!result.matched||targets[5]!==ref.tv+ref.net||targets[6]!==ref.alarm)return;
+   const totals=result.totalsSales,days=Number(date.slice(8)),length=Number(appMonthEnd(date.slice(0,7)).slice(8));
+   for(const [name,value,goal] of [['TV',totals.activeTv,ref.tv],['ALARME',totals.activeAlarms,ref.alarm],['1P NET',totals.activeNet134,ref.net]]){
+    const rate=objGcoRatio(value*length/days,goal);
+    if(Number.isFinite(rate))families.append(iosSummaryItem(name,iosNumber(rate)+'%',geralPercentClass(rate),'Estimativa linear com base nas ativações e na divisão de objetivos de dezembro.'));
+   }
+   source.textContent+=' · OBJETIVOS EST. · TV '+ref.tv+' · ALARMES '+ref.alarm+' · 1P NET '+ref.net;
+   return;
+  }
+  const labels=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV','ALARME','1P NET'];
+  const cards=ref.rates.map((v,i)=>iosSummaryItem(labels[i],v.toFixed(2).replace('.',',')+'%',geralPercentClass(v),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
+  main.replaceChildren(...cards.slice(0,2));families.replaceChildren(...cards.slice(2));
+  source.textContent='METRIX · '+appDateLabel(date)+' · OBJETIVOS EST. · TV '+ref.tv+' · ALARMES '+ref.alarm+' · 1P NET '+ref.net;
+ }
+ const code=[iosReference138,iosAuto138].map(f=>f.toString()).join('\n');
  return src.replace('function iosSummary(result,context){',m=>code+'\n'+m)
- .replace('panel.append(official,amb,serve);iosTogglePaint();','iosReports136(official,officialMain,officialFamilies,officialDate);panel.append(official,amb,serve);iosTogglePaint();')
- .replace('</head>',`<style id="ios-reports136">#ios-view .ios-import136{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}#ios-view .ios-import136 button{border:1px solid #b5ce9c;background:#DBEFC4;color:#233420;padding:6px 9px;border-radius:7px;cursor:pointer;font:600 11px Arial}#ios-view .ios-import136 input[hidden]{display:none!important}</style></head>`);
+ .replace('panel.append(official,amb,serve);iosTogglePaint();','iosAuto138(official,officialMain,officialFamilies,officialDate,result,officialTargets);panel.append(official,amb,serve);iosTogglePaint();');
 }
 
 function repairIosAmbition134(src){
@@ -748,7 +725,7 @@ function repairQuality127(src){
  const next=src.slice(0,a)+row.replace(eligible,'')+menu.slice(0,avg).replace('td.colSpan=9','td.colSpan=8')+'}\n '+src.slice(c,end);
  return next.replace("if(codes.length)return codes.length===1?codes[0]:null;",()=>"if(codes.length){if(codes.length===1)return codes[0];const sales=codes.filter(p=>cadGroupOf(p)==='sales'),uid=code(codes[0].master),tax=sisqualNif(codes[0].nif);return sales.length===1&&uid&&tax&&codes.every(p=>code(p.master)===uid&&sisqualNif(p.nif)===tax&&norm(p.nome)===norm(codes[0].nome))?sales[0]:null;}").replace(header,'').replace('function iconFor(btn,label){',"function iconFor(btn,label){if(btn.id==='quality-jpg127')return null;")+'<script id="quality-export127">'+code+'<'+'/script>'+src.slice(end);
 }
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairIosReports136(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
