@@ -323,16 +323,8 @@ function repairIosAuto138(src){
   section.title='Estimativa linear · '+appDateLabel(date);
   const ref=await iosReference138(book,shop,date).catch(()=>null);
   if(!ref||!section.isConnected||shopKey(activeShop)!==shop||book!==appMonthlyMetrix(dumpBook))return;
-  if(!ref.rates){
-   if(!result?.activeReady||result.activeInvalid||!result.matched||targets[5]!==ref.tv+ref.net||targets[6]!==ref.alarm)return;
-   const totals=result.totalsSales,days=Number(date.slice(8)),length=Number(appMonthEnd(date.slice(0,7)).slice(8));
-   for(const [name,value,goal] of [['TV',totals.activeTv,ref.tv],['ALARME',totals.activeAlarms,ref.alarm]]){
-    const rate=objGcoRatio(value*length/days,goal);
-    if(Number.isFinite(rate))families.append(iosSummaryItem(name,iosNumber(rate)+'%',geralPercentClass(rate),'Estimativa linear com base nas ativações e na divisão de objetivos de dezembro.'));
-   }
-   return;
-  }
-  const labels=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV' ,'ALARME'];
+  if(!ref.rates)return;
+  const labels=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','+ NEGÓCIOS'];
   section.title='Atingimentos Metrix · '+appDateLabel(date);
   const cards=ref.rates.slice(0,labels.length).map((v,i)=>iosSummaryItem(labels[i],v.toFixed(2).replace('.',',')+'%',geralPercentClass(v),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
   main.replaceChildren(...cards.slice(0,2));families.replaceChildren(...cards.slice(2));
