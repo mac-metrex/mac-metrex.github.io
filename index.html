@@ -294,21 +294,35 @@ function repairShortPeople126(src){
 }
 function repairIosReports136(src){
  if(src.includes('function iosReports136('))return src;
+ function iosSplit137(values,nc,alarms){
+  if(!Number.isInteger(nc)||nc<=0||nc>10000||!Number.isInteger(alarms)||alarms<0)return null;
+  let found=null;
+  for(let net=0;net<=nc;net++){
+   const tv=nc-net;
+   const rate=(tv*values[6]+alarms*values[7]+net*values[8])/(nc+alarms);
+   if(Math.abs(rate-values[1])>0.010001)continue;
+   if(found)return null;
+   found={tv,net,alarms,rate};
+  }
+  return found;
+ }
  function iosParse136(text,shops,date){
   const rows=moviikCSVRows(text.replace(/^\uFEFF/,''),';').filter(r=>r.some(v=>v.trim()));
   const labels='LOJA;DATA;GCO;GCO ESTRATÉGICO;FIXO;MOBILE;MARCAÇÕES;MAIS NEGÓCIOS;TV;ALARME;1P NET'.split(';');
+  if(rows[0]?.length===13)labels.push('OBJ NC','OBJ ALARMES');
   if(rows.length<2||rows.shift().map(shopKey).join(';')!==labels.map(shopKey).join(';'))throw Error('Verifica as colunas do CSV de atingimentos.');
   const result=new Map();
   for(const [name,day,...cells] of rows){
    const key=shopKey(name);
    if(!key||!shops.some(x=>shopKey(x)===key)||result.has(key))throw Error('Loja desconhecida ou repetida no ficheiro. Verifica as lojas do DUMP.');
    if(!date||cadPasteDate(day)!==date)throw Error('A data dos atingimentos deve coincidir com a atualização do DUMP da loja selecionada.');
-   if(cells.length!==9)throw Error('São necessários os nove indicadores de cada loja.');
+   if(cells.length!==labels.length-2)throw Error('São necessários os nove indicadores de cada loja.');
    const values=cells.map(v=>{
     const clean=v.trim().replace(/%$/,'').replace(',','.');
     if(!/^-?\d{1,6}(?:\.\d{1,4})?$/.test(clean))throw Error('Percentagem inválida em '+name);
     return Number(clean);
    });
+   if(values.length===11&&(!Number.isInteger(values[9])||values[9]<0||!Number.isInteger(values[10])||values[10]<0))throw Error('Objetivos inválidos.');
    result.set(key,values);
   }
   return result;
@@ -321,10 +335,16 @@ function repairIosReports136(src){
   try{values=read().get(shop);}catch{}
   const controls=iosNode('div','ios-import136'),btn=iosNode('button','mt-inline-data-action','Importar atingimentos'),file=document.createElement('input');
   file.type='file';file.accept='.csv';file.hidden=true;btn.type='button';btn.onclick=()=>file.click();
-  const valid=Array.isArray(values)&&values.length===9&&values.every(Number.isFinite);
+  const valid=Array.isArray(values)&&[9,11].includes(values.length)&&values.every(Number.isFinite);
   if(valid){
    const names=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV','ALARME','1P NET'];
-   const cards=values.map((n,i)=>iosSummaryItem(names[i],n.toFixed(2).replace('.',',')+'%',geralPercentClass(n),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
+   const cards=values.slice(0,9).map((n,i)=>iosSummaryItem(names[i],n.toFixed(2).replace('.',',')+'%',geralPercentClass(n),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
+   const targets=values.length===11?values.slice(9):objTargetState().base.slice(5,7);
+   const split=iosSplit137(values,...targets);
+   if(split){
+    section.append(iosNode('p','ios-caption','OBJETIVOS · TV '+split.tv+' · ALARMES '+split.alarms+' · 1P NET '+split.net+' · Divisão de NC estimada'));
+    cards[1].title+=' · Média ponderada pelos objetivos de TV, Alarmes e 1P Net. Divisão de NC inferida dos atingimentos.';
+   }
    main.replaceChildren(...cards.slice(0,2));families.replaceChildren(...cards.slice(2));
   }
   controls.append(iosNode('span','ios-caption',(valid?'METRIX':'ESTIMATIVA LINEAR')+' · '+appDateLabel(date)),btn,file);section.append(controls);
@@ -341,7 +361,7 @@ function repairIosReports136(src){
    }catch(e){mtPopup('Atingimentos',e.message);}finally{file.value='';}
   };
  }
- const code=[iosParse136,iosReports136].map(f=>f.toString()).join('\n');
+ const code=[iosSplit137,iosParse136,iosReports136].map(f=>f.toString()).join('\n');
  return src.replace('function iosSummary(result,context){',m=>code+'\n'+m)
  .replace('panel.append(official,amb,serve);iosTogglePaint();','iosReports136(official,officialMain,officialFamilies,officialDate);panel.append(official,amb,serve);iosTogglePaint();')
  .replace('</head>',`<style id="ios-reports136">#ios-view .ios-import136{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}#ios-view .ios-import136 button{border:1px solid #b5ce9c;background:#DBEFC4;color:#233420;padding:6px 9px;border-radius:7px;cursor:pointer;font:600 11px Arial}#ios-view .ios-import136 input[hidden]{display:none!important}</style></head>`);
