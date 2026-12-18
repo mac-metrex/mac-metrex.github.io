@@ -320,27 +320,36 @@ function repairIosAuto138(src){
  async function iosAuto138(section,main,families,date,result,targets){
   if(!date||!activeShop||date.slice(0,7)!==APP_REFERENCE_MONTH)return;
   const shop=shopKey(activeShop),book=appMonthlyMetrix(dumpBook);
-  const source=iosNode('p','ios-caption','ESTIMATIVA LINEAR · '+appDateLabel(date));
-  section.append(source);
+  section.title='Estimativa linear · '+appDateLabel(date);
   const ref=await iosReference138(book,shop,date).catch(()=>null);
   if(!ref||!section.isConnected||shopKey(activeShop)!==shop||book!==appMonthlyMetrix(dumpBook))return;
   if(!ref.rates){
    if(!result?.activeReady||result.activeInvalid||!result.matched||targets[5]!==ref.tv+ref.net||targets[6]!==ref.alarm)return;
    const totals=result.totalsSales,days=Number(date.slice(8)),length=Number(appMonthEnd(date.slice(0,7)).slice(8));
-   for(const [name,value,goal] of [['TV',totals.activeTv,ref.tv],['ALARME',totals.activeAlarms,ref.alarm],['1P NET',totals.activeNet134,ref.net]]){
+   for(const [name,value,goal] of [['TV',totals.activeTv,ref.tv],['ALARME',totals.activeAlarms,ref.alarm]]){
     const rate=objGcoRatio(value*length/days,goal);
     if(Number.isFinite(rate))families.append(iosSummaryItem(name,iosNumber(rate)+'%',geralPercentClass(rate),'Estimativa linear com base nas ativações e na divisão de objetivos de dezembro.'));
    }
-   source.textContent+=' · OBJETIVOS EST. · TV '+ref.tv+' · ALARMES '+ref.alarm+' · 1P NET '+ref.net;
    return;
   }
-  const labels=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV','ALARME','1P NET'];
-  const cards=ref.rates.map((v,i)=>iosSummaryItem(labels[i],v.toFixed(2).replace('.',',')+'%',geralPercentClass(v),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
+  const labels=['GCO GLOBAL','GCO ESTRATÉGICO','FIXO','MOBILE','MARCAÇÕES','MAIS NEGÓCIOS','TV' ,'ALARME'];
+  section.title='Atingimentos Metrix · '+appDateLabel(date);
+  const cards=ref.rates.slice(0,labels.length).map((v,i)=>iosSummaryItem(labels[i],v.toFixed(2).replace('.',',')+'%',geralPercentClass(v),'Atingimentos Metrix · '+activeShop+' · '+appDateLabel(date)));
   main.replaceChildren(...cards.slice(0,2));families.replaceChildren(...cards.slice(2));
-  source.textContent='METRIX · '+appDateLabel(date)+' · OBJETIVOS EST. · TV '+ref.tv+' · ALARMES '+ref.alarm+' · 1P NET '+ref.net;
  }
  const code=[iosReference138,iosAuto138].map(f=>f.toString()).join('\n');
- return src.replace('function iosSummary(result,context){',m=>code+'\n'+m)
+ const css=`<style id="mt-ios-layout139">
+ #ios-content .ios-board .ios-card.ios-shop>.ios-band,
+ #ios-content .ios-summary .mt-ios-toggle-head{box-sizing:border-box!important;height:40px!important;min-height:40px!important;margin:0!important;align-self:start!important}
+ #ios-content .ios-layout.mt-ios-shared-rows>.ios-summary>.ios-summary-block.mt-ios-toggle-panel{grid-template-rows:40px auto 1fr!important;gap:8px!important;padding:9px!important}
+ #ios-content .ios-layout.mt-ios-shared-rows>.ios-summary .mt-ios-toggle-panel>.ios-summary-families{grid-auto-rows:minmax(56px,1fr)!important;align-content:stretch!important}
+ #ios-content .ios-summary .mt-ios-toggle-panel .ios-summary-families>.ios-summary-item{min-height:56px!important;padding:6px 3px!important;gap:4px!important}
+ #ios-content .ios-layout.mt-ios-shared-rows>.ios-board>.ios-card.ios-shop{padding:9px!important}
+ @media(min-width:1001px){
+ #ios-content .ios-layout.mt-ios-shared-rows:not(.mt-ios-narrow-board)>.ios-board>.ios-card.ios-shop{grid-template-rows:40px 1fr!important;row-gap:8px!important}
+ }
+ </style>`;
+ return src.replace('</head>',()=>css+'</head>').replace('function iosSummary(result,context){',m=>code+'\n'+m)
  .replace('panel.append(official,amb,serve);iosTogglePaint();','iosAuto138(official,officialMain,officialFamilies,officialDate,result,officialTargets);panel.append(official,amb,serve);iosTogglePaint();');
 }
 
@@ -359,10 +368,9 @@ function repairIosAmbition134(src){
  .replace('function iosSummary(result,context){',m=>iosStrategic134.toString()+'\n'+m)
  .replace(/ const strategicActual=Number.isFinite\(r\.totals\[5\]\).*\n const strategicTarget=Number.isFinite\(officialTargets\[5\]\).*/,' const strategic134=iosStrategic134(result,officialTargets);')
  .replace(/officialItem\('NC \+ ALARMES',strategicActual,strategicTarget,'[^']*'\)/,"officialItem('GCO ESTRATÉGICO · EST.',strategic134.actual,strategic134.goal,'Ativações de TV, Alarmes e 1P Net sobre o objetivo de NC e Alarmes. Exclui migrações DTH. Estimativa sem ponderações oficiais.')")
- .replace('official.append(officialMain,officialFamilies);',`official.append(officialMain,officialFamilies);
- if(strategic134.detail&&officialDays)official.append(iosNode('p','ios-caption','ATIVAÇÕES · '+appDateLabel(officialDate)+' · '+strategic134.detail));`)
  .replace("for(const label of official.querySelectorAll('.ios-summary-item small'))if(label.textContent.trim()==='NC + ALARMES')label.textContent='GCO ESTRATÉGICO';",'');
 }
+
 
 function repairBackoffice133(src){
  if(src.includes('id="mt-backoffice133"'))return src;
