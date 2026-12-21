@@ -839,6 +839,120 @@ function repairQuality127(src){
  const next=src.slice(0,a)+row.replace(eligible,'')+menu.slice(0,avg).replace('td.colSpan=9','td.colSpan=8')+'}\n '+src.slice(c,end);
  return next.replace("if(codes.length)return codes.length===1?codes[0]:null;",()=>"if(codes.length){if(codes.length===1)return codes[0];const sales=codes.filter(p=>cadGroupOf(p)==='sales'),uid=code(codes[0].master),tax=sisqualNif(codes[0].nif);return sales.length===1&&uid&&tax&&codes.every(p=>code(p.master)===uid&&sisqualNif(p.nif)===tax&&norm(p.nome)===norm(codes[0].nome))?sales[0]:null;}").replace(header,'').replace('function iconFor(btn,label){',"function iconFor(btn,label){if(btn.id==='quality-jpg127')return null;")+'<script id="quality-export127">'+code+'<'+'/script>'+src.slice(end);
 }
+function repairAlTotals147(src){
+ const start=src.indexOf('function alDumpRender(){'),end=src.indexOf('function openAlDump(',start);
+ if(start<0||end<=start||src.includes('function alTotals147('))return src;
+ function alExtract147(book){
+  if(alExtract147.last?.book===book)return alExtract147.last.data;
+  const data=new Map();
+  for(const sheet of book?.sheets||[]){
+   const h=metrixHeader(sheet);if(!h)continue;
+   const close=[...h[1]].find(([,v])=>shopKey(v)==='COD MES FECHO')?.[0];
+   const active=acquireKey(h[1].get(24))==='ACTIVACOES'&&acquireKey(h[1].get(44))==='PRODUTO';
+   const rules=acquireRules.filter(r=>['fixed','mobile','appointments','business'].includes(r.key)&&r.columns.every(([c,v])=>acquireKey(h[1].get(c))===v));
+   for(const [i,row] of sheet.rows){
+    if(i<=h[0])continue;
+    const store=shopKey(row.get(13)),name=normalizedName(row.get(15));
+    if(!store||/^(TOTAL|SUBTOTAL|INDEFINIDO|N A)$/.test(store)||!name||/^(P-|DSC_AGEN$|TOTAL\b|SUBTOTAL\b)/.test(name)||shopKey(name)===store||name===String(row.get(12)||'').trim())continue;
+    const m=close===undefined?metrixDay(row.get(2)).slice(0,7):appClosingMonth(row.get(close));
+    if(!m||m<'2024-04')continue;
+    if(!data.has(m))data.set(m,new Map());
+    const month=data.get(m);
+    if(!month.has(name))month.set(name,{ap:0});
+    const v=month.get(name),gal=galNumber(row.get(56))??0,product=normalizedName(row.get(44)),family=acquireKey(row.get(42));
+    v.ap+=gal;
+    for(const rule of rules)v[rule.key]=(v[rule.key]||0)+(rule.test(acquireKey(product),family,acquireKey(row.get(61)))?gal:0);
+    if(active){
+     v.nc??=0;v.alarm??=0;v.energia??=0;
+     const n=galNumber(row.get(24))??0;
+     if(isNcProduct(product))v.nc+=n;
+     else if(product==='ALARMES')v.alarm+=n;
+     else if(energyProducts.has(energyProductKey(product)))v.energia+=n;
+    }
+   }
+  }
+  alExtract147.last={book,data};return data;
+ }
+ function alTotals147(roster){
+  const live=alExtract147(dumpBook),people=roster.slice(),users=new Map(),names=new Map(),ids=new Map(),values=new Map();
+  const login=v=>normalizedName(v).replace(/\s/g,'');
+  function add(p){
+   ids.set(String(p.id),p);
+   if(p.master)users.set(login(p.master),p);
+   for(const n of new Set([geralReportName(p.nome),geralReportName(p.metrix)].filter(Boolean))){
+    if(names.has(n)&&names.get(n)!==p)names.set(n,null);else names.set(n,p);
+   }
+  }
+  people.forEach(add);
+  function put(p,key,m,v){
+   if(!Number.isFinite(v)||m<alStart(key))return;
+   if(!values.has(p))values.set(p,{});
+   const series=values.get(p)[key]??={};
+   series[m]=(series[m]??0)+v;
+  }
+  for(const [m,agents] of live){
+   if(m>alSelectedMonth())continue;
+   for(const [label,metrics] of agents){
+    const user=login(label.match(/\(([^()]*)\)\s*$/)?.[1]||''),name=geralReportName(label);
+    let p=users.get(user)||users.get(login(label))||names.get(name);
+    if(user&&p?.master&&login(p.master)!==user)p=null;
+    if(!p){
+     const id='metrix147:'+(user?'u:'+user:'n:'+name);
+     p=ids.get(id);
+     if(!p){
+      p={id,nome:label.replace(/\s*\([^()]*\)\s*$/,'').trim()||label,master:user,alDisambiguate:names.has(name)};
+      people.push(p);add(p);
+     }
+    }
+    for(const [key,v] of Object.entries(metrics))put(p,key,m,v);
+   }
+  }
+  const keys=['ap','nc','alarm','energia','fixed','mobile','appointments','business'];
+  // Use stored monthly results only outside months covered by the loaded DUMP.
+  for(const shop of Object.values(alDumpReadAll().shops)){
+   for(const key of keys){
+    const seen=new Set();
+    for(const row of shop.blocks?.[key]||[]){
+     const p=users.get(login(row.user))||ids.get(String(row.personId))||names.get(geralReportName(row.name));
+     if(!p||row.user&&p.master&&login(row.user)!==login(p.master))continue;
+     for(const [m,v] of Object.entries(row.values||{})){
+      if(live.has(m)||!Number.isFinite(v)||m>alSelectedMonth())continue;
+      const token=JSON.stringify([p.id,m]);if(seen.has(token))continue;
+      seen.add(token);put(p,key,m,v);
+     }
+    }
+   }
+  }
+  return {keys,people,rows:key=>people.map(p=>({personId:String(p.id),id:'cad-'+p.id,name:p.nome,user:p.master,values:values.get(p)?.[key]||{}}))};
+ }
+ function alFoot147(table,rows,months,key,labels){
+  if(!rows.length)return;
+  const foot=table.createTFoot().insertRow(),series={};
+  for(const m of months){
+   const nums=rows.map(r=>r.values[m]).filter(Number.isFinite);
+   if(nums.length)series[m]=nums.reduce((a,b)=>a+b,0);
+  }
+  const nums=Object.values(series),total=nums.length?nums.reduce((a,b)=>a+b,0):null;
+  for(const label of labels){
+   const cell=foot.insertCell();
+   cell.textContent=label==='COLABORADOR'?'TOTAL DOS AL':label==='TOTAL'?alFormat(total,key,''):'';
+  }
+  for(const m of months)foot.insertCell().textContent=alFormat(series[m],key,'');
+ }
+ let render=src.slice(start,end);
+ if(!render.includes('const rows=alVisibleRows(d,key,roster.people);')||!render.includes('const fragment=document.createDocumentFragment();'))return src;
+ render=render.replace('const fragment=document.createDocumentFragment();','const combined147=alTotals147(roster.people);const fragment=document.createDocumentFragment();')
+ .replace('heading.textContent=label;', "const sum147=combined147.keys.includes(key)&&!blockEdit;heading.textContent=label+(sum147?' · TODAS AS LOJAS':combined147.keys.includes(key)?' · EDITAR '+activeShop:'');")
+ .replace('const rows=alVisibleRows(d,key,roster.people);','const rows=sum147?combined147.rows(key):alVisibleRows(d,key,roster.people);')
+ .replace("alCommissionRoster(roster.people):roster.people).find","alCommissionRoster(roster.people):combined147.people).find")
+ .replace('const s=alSummary(r,key),alert=',"const s=alSummary(sum147&&range?{...r,values:Object.fromEntries(months.map(m=>[m,r.values[m]]))}:r,key),alert=")
+ .replace("key==='ap'?s.max:","key==='ap'?s.sum:")
+ .replace('scroll.append(table);','if(sum147)alFoot147(table,rows,months,key,labels);scroll.append(table);');
+ if(!render.includes('const sum147='))return src;
+ const css='<style id="al-totals147">body #al-dump-view .al-history-table tfoot td{position:sticky;bottom:0;background:var(--mt-soft,#eef3df)!important;color:var(--mt-ink,#30343c)!important;font-weight:700;border-top:1px solid var(--mt-border,#d3d7db)}body #al-dump-view .al-history-table tfoot td:first-child{z-index:3}</style>';
+ return (src.slice(0,start)+[alExtract147,alTotals147,alFoot147].join('\n')+'\n'+render+src.slice(end)).replace('</head>',()=>css+'</head>');
+}
+
 function repairAlExpand145(src){
  const anchor='function alDumpRender(){',start=src.indexOf(anchor),end=src.indexOf('function openAlDump(',start);
  if(start<0||end<=start||src.includes('function alExpand145('))return src;
@@ -1019,7 +1133,7 @@ html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-vi
  return src;
 }
 
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
