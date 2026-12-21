@@ -912,8 +912,10 @@ function geralRankingRows(result,reportData,trafficMap,trafficReport,qualityData
  }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'pt-PT'));
 }
  const css=`<style id="mt-dump-views144">
-body>.dashboard:not(.rh-dashboard) .tiles.mt-home-geometric>.tile[data-module="marcacoes"]::after{
+@media (any-hover:hover) {
+body>.dashboard:not(.rh-dashboard) .tiles.mt-home-geometric>.tile:is([data-module="marcacoes"],[data-module="satisfacao"],[data-module="reclamacoes"],[data-module="indice-reclamacoes"],[data-module="ivp"],[data-module="cancelamento"],[data-module="entradas"],[data-module="servicing"],[data-module="valor"],[data-module="retencao"],[data-module="trafego"]):hover::after{
  content:"METRIX";position:absolute;inset:0 0 auto;display:block;background:#bfdda0;color:#292932;text-align:center;font:700 9px/16px Arial,Helvetica,sans-serif;letter-spacing:1.2px;pointer-events:none;
+}
 }
 body>:is(#geral-view,#report-view,#store-traffic,#treino-view)[data-metrix-missing=true]:not([hidden]){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 @media(max-width:900px){body>:is(#geral-view,#report-view,#store-traffic,#treino-view)[data-metrix-missing=true]:not([hidden]){min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px)}}
