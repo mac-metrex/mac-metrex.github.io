@@ -1011,11 +1011,11 @@ function repairMarks148(src){
  if(start<0||end<=start)return src;
  let part=src.slice(start,end);
  const edits=[
-  ["'PESO AÇÃO']","'PESO AÇÃO','PESO MARCAÇÕES BOAS']"],
+  ["'PESO AÇÃO']","'PESO AÇÃO','PESO MARCAÇÕES']"],
   ['54,62,82,85])','54,62,82,85,110])'],
   ['pctWeight(m.weight)]','pctWeight(m.weight),pct(m.last+m.upsell,m.total)]'],
   ["th.scope='col';","th.scope='col';if(i===19)th.title='(LAST MINUTE + UPSELL) / TOTAL DE MARCAÇÕES';"],
-  ['if(i===17){td.title=',"if(i===18)td.title='(LAST MINUTE + UPSELL) / TOTAL DE MARCAÇÕES';if(i===17){td.title="]
+  ['if(i===17){td.title=',"if(i===18){td.title='(LAST MINUTE + UPSELL) / TOTAL DE MARCAÇÕES';if(m.total>0){const weight=(m.last+m.upsell)/m.total;td.classList.add(weight>0.5?'mt-marks-good':weight<0.5?'mt-marks-bad':'mt-marks-equal');}}if(i===17){td.title="]
  ];
  for(const [a,b] of edits){if(!part.includes(a))return src;part=part.replace(a,b);}
  return src.slice(0,start)+part+src.slice(end);
