@@ -839,7 +839,132 @@ function repairQuality127(src){
  const next=src.slice(0,a)+row.replace(eligible,'')+menu.slice(0,avg).replace('td.colSpan=9','td.colSpan=8')+'}\n '+src.slice(c,end);
  return next.replace("if(codes.length)return codes.length===1?codes[0]:null;",()=>"if(codes.length){if(codes.length===1)return codes[0];const sales=codes.filter(p=>cadGroupOf(p)==='sales'),uid=code(codes[0].master),tax=sisqualNif(codes[0].nif);return sales.length===1&&uid&&tax&&codes.every(p=>code(p.master)===uid&&sisqualNif(p.nif)===tax&&norm(p.nome)===norm(codes[0].nome))?sales[0]:null;}").replace(header,'').replace('function iconFor(btn,label){',"function iconFor(btn,label){if(btn.id==='quality-jpg127')return null;")+'<script id="quality-export127">'+code+'<'+'/script>'+src.slice(end);
 }
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))))))))));$('host').replaceChildren(f);});}
+function repairDumpViews144(src){
+ if(src.includes('id="mt-dump-views144"'))return src;
+ function mtHasMetrix144(){
+  return !!appMonthlyMetrix(dumpBook)?.sheets.some(s=>s.maxRow>1&&metrixHeader(s));
+ }
+ function mtEmpty144(view,missing,moviik=false){
+  view.dataset.metrixMissing=String(missing);
+  let box=view.querySelector('.mt-empty144');
+  if(!missing){if(box)box.remove();return false;}
+  if(box)return true;
+  box=document.createElement('div');box.className='mt-empty144';
+  const type=moviik?'MOVIIK':'METRIX',btn=document.createElement('button'),msg=document.createElement('strong');
+  btn.type='button';btn.title='Importar ficheiro '+type;btn.setAttribute('aria-label',btn.title);
+  btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 16v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4"/></svg>';
+  msg.setAttribute('role','status');msg.textContent='IMPORTAR DUMP '+type;
+  async function load(file){
+   if(!file||btn.disabled)return;
+   btn.disabled=true;
+   try{
+    if(moviik){
+     if(moviikBusy)return;
+     stPerson.value='';stService.value='';
+     await importMoviik(file);
+     renderStoreTraffic();
+     if(box.isConnected)await mtPopup('DUMP MOVIIK',document.getElementById('moviik-status').textContent||'SEM DADOS PARA A LOJA E O MÊS SELECIONADOS.',{icon:'error'});
+     return;
+    }
+    if(dumpInit)await dumpInit;
+    if(dumpBusy||view.hidden)return;
+    const key=currentReportKey;
+    view.hidden=true;
+    await importDump(file,true,false);
+    if(!dumpView.hidden&&mtHasMetrix144()){
+     dumpView.hidden=true;
+     if(view===geralView)openGeral();
+     else if(view===reportView)openReport(key);
+     else window.openTreino();
+    }
+   }finally{btn.disabled=false;}
+  }
+  btn.onclick=()=>{
+   const input=document.createElement('input');input.type='file';
+   input.accept=document.getElementById(moviik?'moviik-file':'dump-file').accept;
+   input.onchange=()=>load(input.files[0]);input.click();
+  };
+  box.ondragover=e=>e.preventDefault();
+  box.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0]);};
+  box.append(btn,msg);view.append(box);return true;
+ }
+function geralNonzeroReport(row){
+ return Array.isArray(row)&&row.slice(1).some(value=>{
+  const v=String(value??'').trim().replace(/[€%\s\u00a0\u202f]/g,'');
+  if(/^[-+]?\d+(?:[.,]\d+)*$/.test(v)){const n=galNumber(v);return Number.isFinite(n)&&Math.abs(n)>1e-9;}
+  if(/^\d+:\d{2}(?::\d{2})?$/.test(v))return v.split(':').some(x=>Number(x)>0);
+  return false;
+ });
+}
+function geralRankingRows(result,reportData,trafficMap,trafficReport,qualityData,retentionData,appointmentsData){
+ if(!result.matched)return [];
+ return (result.allRows||result.rows).filter(row=>{
+  if(row.hasActivity||Object.values(row).some(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)>1e-9))return true;
+  const name=row.name;
+  if(trafficMap.get(trafficName(name))?.issued>0)return true;
+  const reports=[reportData.valor.rows,reportData.ivp.rows,trafficReport.senhasRows,trafficReport.interacoesRows,appointmentsData.al.rows];
+  if(reports.some(rows=>geralNonzeroReport(geralReportLookup(rows,name))))return true;
+  const ret=retentionData.al.rows.filter(r=>retentionPersonKey(r[0])===retentionPersonKey(name));
+  if(ret.length===1&&geralNonzeroReport(ret[0]))return true;
+  if(geralNonzeroReport(qualitySourceRow(qualityData.servicing,name))||geralNonzeroReport(qualitySourceRow(qualityData.satisfacao,name)))return true;
+  if((geralReportLookup(qualityData.voc.rows,name)?.[2]||0)>0||(geralReportLookup(qualityData.globalNps.rows,name)?.[2]||0)>0)return true;
+  const person=qualityPerson(name);return !!person&&(qualityData.confirmation.people.get(String(person.id))?.count||0)>0;
+ }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'pt-PT'));
+}
+ const css=`<style id="mt-dump-views144">
+body>.dashboard:not(.rh-dashboard) .tiles.mt-home-geometric>.tile[data-module="marcacoes"]::after{
+ content:"METRIX";position:absolute;inset:0 0 auto;display:block;background:#105638;color:#fff;text-align:center;font:700 9px/16px Arial,Helvetica,sans-serif;letter-spacing:1.2px;pointer-events:none;
+}
+body>:is(#geral-view,#report-view,#store-traffic,#treino-view)[data-metrix-missing=true]:not([hidden]){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+@media(max-width:900px){body>:is(#geral-view,#report-view,#store-traffic,#treino-view)[data-metrix-missing=true]:not([hidden]){min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px)}}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;width:100%;padding:24px;box-sizing:border-box}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 strong{display:block;text-align:center;font:700 12px/1.45 Arial,Helvetica,sans-serif;text-transform:uppercase;color:#c62828;overflow-wrap:anywhere;animation:geralMetrixFadeIn 420ms cubic-bezier(.22,.61,.36,1) 80ms backwards}
+@keyframes geralMetrixFadeIn{from{opacity:0}to{opacity:1}}
+html[data-cfg-dark=on] :is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 strong{color:var(--dark-bad-fg,#ffb5bb)}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button{display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;padding:6px;cursor:pointer;color:var(--mt-ink,#30343c);background:var(--mt-card,#fff)!important;border:1px solid var(--mt-border,#c9cdd0)!important;box-shadow:0 2px 6px #00000012!important;border-radius:10px;transition:color .18s,border-color .18s,background-color .18s,transform .15s,box-shadow .18s}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button svg{width:21px;height:21px;display:block}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button:hover:not(:disabled),:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button:focus-visible{color:#c62828!important;border-color:#c62828!important;box-shadow:0 3px 8px #c6282824!important}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button:active:not(:disabled){transform:scale(.94)}
+html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 strong{animation:none!important}
+html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button{transition:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 strong{animation:none!important}:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button{transition:none!important;transform:none!important}}
+:is(#geral-view,#report-view,#store-traffic,#treino-view) .mt-empty144 button:disabled{opacity:.45;cursor:wait}
+:is(#geral-view,#report-view,#store-traffic,#treino-view)[data-metrix-missing=true] :is(#mt-geral-edit,#mt-geral-save,.mt-universal-tools button[data-ue],.pend-layout-toolbar,.mt-geral-editor,.mt-universal-panel){display:none!important}
+#report-view[data-metrix-missing=true] :is(#report-panels,#report-status,#report-date){display:none!important}
+#store-traffic[data-metrix-missing=true] :is(.st-filters,#st-dates,#st-content,#st-source){display:none!important}
+#treino-view[data-metrix-missing=true] :is(#tr-controls,#tr-content,#tr-status,#tr-nav){display:none!important}
+#geral-view[data-metrix-missing=true] :is(#geral-source,#geral-scroll),#al-dump-view #al-dump-month{display:none!important}
+#treino-view #tr-back svg{width:18px;height:18px;display:block}
+</style>`;
+ const helpers=[mtHasMetrix144,mtEmpty144,geralNonzeroReport,geralRankingRows].join('\n');
+ src=src.replace('</head>',()=>css+'</head>').replace('function renderGeral(){',()=>helpers+'\nfunction renderGeral(){');
+ src=src.replace('people.set(name,metrics);',"$&if(value||(salesAvailable&&galNumber(row.get(25)))||(activeAvailable&&galNumber(row.get(24))))metrics.hasActivity=true;")
+ .replace('acquireTotals[rule.key]+=amount;',"$&if(amount&&!shopMatches(name))metrics.hasActivity=true;");
+ const start=src.indexOf('function renderGeral(){'),end=src.indexOf('const {productForecast,forecastValues}=geralForecastData(result)',start);
+ if(start>=0&&end>start){
+  let body=src.slice(start,end).replace('const result=calculateGal(dumpBook);',"$&mtEmpty144(geralView,!result.matched);");
+  if(body.includes('const peoplePhotos=geralPeoplePhotos(result.rows);')&&body.includes('const qualityData=qualityReportData()')){
+   body=body.replace('const peoplePhotos=geralPeoplePhotos(result.rows);','').replace('trafficAssignments(result.rows,','trafficAssignments(result.allRows||result.rows,')+
+   "result.rows=geralRankingRows(result,reportData,trafficMap,trafficReport,qualityData,ensureReportState('retencao'),marcData);\n const peoplePhotos=geralPeoplePhotos(result.rows);\n ";
+  }
+  src=src.slice(0,start)+body+src.slice(end);
+ }
+ src=src.replace('reportView.dataset.reportModule=moduleKey;',`$&
+ if(mtEmpty144(reportView,['marcacoes-loja','pendentes-cancelados','top-pacotes','gal-negativo','pme','energia'].includes(moduleKey)&&!mtHasMetrix144())){
+  reportTitle.textContent=moduleKey==='pendentes-cancelados'?'PENDENTES CANCELADOS':reportModules[moduleKey].title;
+  reportDate.hidden=true;reportDate.textContent='';reportPanels.replaceChildren();reportMessage('');return;
+ }`)
+ .replace('at:traffic.map.get(name)??null})).sort(', 'at:traffic.map.get(name)??null})).filter(e=>e.at>0||Object.values(e.m).some(n=>Number.isFinite(n)&&n!==0)||(byName.get(geralReportName(e.name))||[]).some(r=>r.gal)).sort(')
+ .replace('function renderStoreTraffic(){',"function renderStoreTraffic(){if(mtEmpty144(stView,!stMatched||!stRecords.some(r=>r.day?.slice(0,7)===APP_REFERENCE_MONTH),true)){stContent.replaceChildren();return;}")
+ .replace("sourceCache=null;if(!activeShop){section('TREINO')","sourceCache=null;if(mtEmpty144(document.getElementById('treino-view'),!mtHasMetrix144()))return;if(!activeShop){section('TREINO')")
+ .replace(/function alSelectedMonth\(\)\{[^}]*\}/,'function alSelectedMonth(){return APP_REFERENCE_MONTH;}')
+ .replace("p.textContent='Seleciona uma loja para consultar o histórico.';root.append(p);","p.textContent='SELECIONA UMA LOJA PARA CONSULTAR O HISTÓRICO.';if(shopList.some(name=>shopKey(name)))root.append(p);");
+ const arrow=src.match(/<button[^>]*id="geral-back"[^>]*>[\s\S]*?<\/button>/);
+ if(arrow)src=src.replace(/<button[^>]*id="tr-back"[^>]*>[\s\S]*?<\/button>/,()=>arrow[0].replace('geral-back','tr-back'));
+ return src;
+}
+
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
