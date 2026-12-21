@@ -1006,6 +1006,94 @@ function repairAlExpand145(src){
  return (src.slice(0,start)+alExpand145.toString()+'\n'+render.replace(target,'alExpand145(panel,scroll);')+src.slice(end)).replace('</head>',()=>css+'</head>');
 }
 
+function repairObjectiveCsv150(src){
+ if(src.includes('function objCsv150('))return src;
+ const start=src.indexOf('function objRenderTargets('),anchor="objRenderGco(document.getElementById('obj-gco-target-table'),people,main,results,schedule);",at=src.indexOf(anchor,start);
+ if(start<0||at<0)return src;
+ function objCsv150(people,distribution,month,split){
+  const header='user;cav;mes;gal_ponderado;tv;alarmes;onepnet';
+  const lines=[header];
+  function field(raw){
+   let s=String(raw??'').trim();
+   if(/^[=+@-]/.test(s))s="'"+s;
+   return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }
+  const index=label=>OBJ_TARGET_HEADERS.indexOf(label)-1;
+  people.forEach((p,i)=>{
+   const values=distribution.values[i];
+   const gal=values[index('GLOBAL')],nc=values[index('NC')],alarms=values[index('ALARMES')];
+   if(![gal,nc,alarms].some(Number.isFinite))return;
+   const user=String(p.master||'').trim(),cav=String(p.cav||'').trim();
+
+   const net=Number.isFinite(nc)?split.get(i):null;
+   if(Number.isFinite(nc)&&(!Number.isInteger(net)||net<0||net>nc))throw Error('1P Net inválido.');
+   lines.push([user,cav,month,gal,net===null?null:nc-net,alarms,net].map(field).join(';'));
+  });
+  return {csv:lines.join('\n')+'\n'};
+ }
+ function objSplit150(people,main,shop,month){
+  return new Promise(resolve=>{
+   const dialog=document.createElement('dialog');dialog.id='obj-split150';dialog.setAttribute('aria-labelledby','obj-split-title150');
+   const add=(parent,tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e;};
+   const form=add(dialog,'form');
+   add(form,'h2','EXPORTAR OBJETIVOS · CSV').id='obj-split-title150';
+   add(form,'p',shop+' · '+month);
+   add(form,'p','Indica as 1P Net incluídas em NC. O valor de TV é calculado automaticamente. Esta divisão só se aplica ao CSV.');
+   const area=add(form,'div'),table=add(area,'table'),head=table.createTHead().insertRow();
+   for(const h of ['COLABORADOR','USER','CAV','NC','1P NET','TV'])add(head,'th',h);
+   const body=table.createTBody(),inputs=new Map(),index=OBJ_TARGET_HEADERS.indexOf('NC')-1;
+   let missing=false;
+   people.forEach((p,i)=>{
+    const row=main.values[i],nc=row[index];
+    if(!['GLOBAL','NC','ALARMES'].some(k=>Number.isFinite(row[OBJ_TARGET_HEADERS.indexOf(k)-1])))return;
+    const tr=body.insertRow();
+    for(const text of [p.nome,p.master,p.cav,nc])tr.insertCell().textContent=text==null||String(text).trim()===''?'—':text;
+    if(!String(p.master||'').trim()||!String(p.cav||'').trim())missing=true;
+    const cell=tr.insertCell(),tv=tr.insertCell();
+    if(!Number.isFinite(nc)){cell.textContent=tv.textContent='—';return;}
+    const input=add(cell,'input');input.type='number';input.min='0';input.max=String(nc);input.step='1';input.required=true;input.value='0';
+    input.setAttribute('aria-label','1P Net · '+p.nome);inputs.set(i,input);
+    input.oninput=()=>{tv.textContent=input.validity.valid?String(nc-input.valueAsNumber):'—';};
+    input.oninput();input.onfocus=()=>input.select();
+   });
+   if(missing){const note=add(form,'p','Há colaboradores sem USER ou CAV. Esses campos ficarão vazios no CSV.');note.className='obj-warning150';}
+   const buttons=add(form,'footer'),cancel=add(buttons,'button','CANCELAR'),download=add(buttons,'button','EXPORTAR CSV');
+   cancel.type='button';cancel.onclick=()=>dialog.close();download.type='submit';
+   let result=null;
+   form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;result=new Map([...inputs].map(([i,input])=>[i,input.valueAsNumber]));dialog.close();};
+   dialog.onclose=()=>{dialog.remove();resolve(result);};
+   document.body.append(dialog);dialog.showModal();(inputs.values().next().value||cancel).focus();
+  });
+ }
+ function objCsvButton150(people,main){
+  const bar=document.getElementById('obj-monthly-title')?.parentElement;
+  if(!bar)return;
+  let btn=document.getElementById('obj-csv150');
+  if(!btn){
+   btn=document.createElement('button');btn.id='obj-csv150';btn.type='button';
+   btn.className='obj-target-action mt-inline-data-action mt-graphic-ready';
+   btn.title='Exportar objetivos mensais em CSV';btn.setAttribute('aria-label',btn.title);
+   btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></svg>CSV';
+   bar.append(btn);
+  }
+  const shop=activeShop,month=APP_REFERENCE_MONTH;
+  btn.onclick=async()=>{
+   cadAnimateAction(btn);
+   if(shop!==activeShop||month!==APP_REFERENCE_MONTH||!shop)return mtPopup('SELECIONA A LOJA E O MÊS');
+   if(!main.values.some(row=>['GLOBAL','NC','ALARMES'].some(k=>Number.isFinite(row[OBJ_TARGET_HEADERS.indexOf(k)-1]))))return mtPopup('SEM OBJETIVOS PARA EXPORTAR','Verifica os objetivos e a distribuição por colaborador.');
+   const split=await objSplit150(people,main,shop,month);
+   if(!split)return;
+   if(shop!==activeShop||month!==APP_REFERENCE_MONTH)return mtPopup('A LOJA OU O MÊS MUDOU','Volta a abrir a exportação.');
+   const {csv}=objCsv150(people,main,month,split);
+   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+   a.href=url;a.download='objetivos_'+shopKey(shop).replace(/[^A-Z0-9]+/g,'_')+'_'+month+'.csv';
+   document.body.append(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  };
+ }
+ const style='<style id="obj-csv150-css">#objectives-view #obj-csv150{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;width:auto;flex:0 0 auto;height:32px;padding:4px 7px;font:700 11px Arial;color:var(--mt-ink,#30343c);background:transparent}#objectives-view #obj-csv150:is(:hover,:focus-visible){color:#c62828!important}#objectives-view #obj-csv150 svg{width:18px;height:18px}#obj-split150{width:min(720px,94vw);max-height:90dvh;padding:20px;border:1px solid var(--mt-border,#ddd);border-radius:16px;background:var(--mt-card,#fff);color:var(--mt-ink,#30343c);font:13px/1.4 Arial;box-shadow:0 12px 48px #0003}#obj-split150::backdrop{background:#12182080}#obj-split150 h2{margin:0;font:700 16px Arial}#obj-split150 p{margin:7px 0 12px}#obj-split150 form>div{max-height:48dvh;overflow:auto}#obj-split150 table{width:100%;border-spacing:0;font-size:12px;color:inherit}#obj-split150 :is(th,td){padding:6px;text-align:center;border-bottom:1px solid var(--mt-border,#ddd);white-space:nowrap}#obj-split150 th{position:sticky;top:0;background:#bfdda0;color:#292932;font-size:11px}#obj-split150 :is(td,th):first-child{text-align:left}#obj-split150 input{box-sizing:border-box;width:72px;padding:5px;border:1px solid var(--mt-border,#ccc);border-radius:6px;text-align:center;color:inherit;background:var(--mt-card,#fff)}#obj-split150 input:invalid{border-color:#c62828}#obj-split150 .obj-warning150{color:var(--dark-bad-fg,#c62828)}#obj-split150 footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}#obj-split150 button{cursor:pointer;background:#eee;color:#292932;border:none;border-radius:8px;padding:10px 14px;font:700 12px Arial}#obj-split150 button[type=submit]{background:var(--mt-lime,#bad80a)}</style>';
+ return (src.slice(0,start)+objCsv150.toString()+'\n'+objSplit150.toString()+'\n'+objCsvButton150.toString()+'\n'+src.slice(start,at)+'objCsvButton150(people,main);\n '+src.slice(at)).replace('</head>',()=>style+'</head>');
+}
+
 function repairMarks148(src){
  const start=src.indexOf('const mtMarksHeaders='),end=src.indexOf("const top=make('section','report-block')",start);
  if(start<0||end<=start)return src;
@@ -1148,7 +1236,7 @@ html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-vi
  return src;
 }
 
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairObjectiveCsv150(repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
