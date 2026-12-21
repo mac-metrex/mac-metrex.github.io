@@ -1012,6 +1012,7 @@ function repairObjectiveCsv150(src){
  if(start<0||at<0)return src;
  function objCsv150(people,distribution,month,split){
   const header='user;cav;mes;gal_ponderado;tv;alarmes;onepnet';
+  const [year,mm]=month.split('-'),monthDate='01/'+mm+'/'+year;
   const lines=[header];
   function field(raw){
    let s=String(raw??'').trim();
@@ -1027,7 +1028,7 @@ function repairObjectiveCsv150(src){
 
    const net=Number.isFinite(nc)?split.get(i):null;
    if(Number.isFinite(nc)&&(!Number.isInteger(net)||net<0||net>nc))throw Error('1P Net inválido.');
-   lines.push([user,cav,month,gal,net===null?null:nc-net,alarms,net].map(field).join(';'));
+   lines.push([user,cav,monthDate,gal,net===null?null:nc-net,alarms,net].map(field).join(';'));
   });
   return {csv:lines.join('\n')+'\n'};
  }
