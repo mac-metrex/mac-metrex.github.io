@@ -850,7 +850,7 @@ function repairAlExpand145(src){
   const key=panel.dataset.alBlock,closed=alExpand145.closed??=new Set();
   const button=document.createElement('button'),wrap=document.createElement('div'),clip=document.createElement('div');
   button.type='button';button.className='mt-inline-data-action mt-graphic-ready al-box-action al-expand145';
-  button.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><g><polyline points="3 17.3 3 21 6.7 21"/><line x1="10" x2="3.8" y1="14" y2="20.2"/></g><g><line x1="14" x2="20.2" y1="10" y2="3.8"/><polyline points="21 6.7 21 3 17.3 3"/></g></svg>';
+  button.innerHTML='<svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><g><polyline points="3 17.3 3 21 6.7 21"/><line x1="10" x2="3.8" y1="14" y2="20.2"/></g><g><line x1="14" x2="20.2" y1="10" y2="3.8"/><polyline points="21 6.7 21 3 17.3 3"/></g></svg>';
   wrap.id='al-detail145-'+key;wrap.className='al-detail145';
   button.setAttribute('aria-controls',wrap.id);save.after(button);
   clip.append(scroll);wrap.append(clip);panel.append(wrap);
@@ -873,6 +873,15 @@ function repairAlExpand145(src){
  #al-dump-view .al-detail145{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s ease,opacity .2s ease}
  #al-dump-view .al-detail145>div{min-width:0;min-height:0;overflow:hidden}
  #al-dump-view .al-detail145[inert]{grid-template-rows:0fr;opacity:0}
+ body #al-dump-view #al-dump-cards .al-history-block>.marc-band>button.al-box-action{
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 32px!important;width:32px!important;min-width:32px!important;max-width:32px!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;padding:0!important;margin:0!important;border-radius:9px!important;
+ }
+ body #al-dump-view #al-dump-cards .al-history-block>.marc-band>button.al-box-action svg{
+  display:block!important;box-sizing:border-box!important;flex:0 0 17px!important;
+  width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-width:17px!important;max-height:17px!important;margin:0!important;padding:0!important;
+ }
  #al-dump-view .al-expand145{cursor:pointer}
  #al-dump-view .al-expand145:hover{color:#c62828!important}
  #al-dump-view .al-expand145 svg g{transform-box:fill-box;transform-origin:center;transition:transform .32s cubic-bezier(.25,.8,.25,1.2)}
