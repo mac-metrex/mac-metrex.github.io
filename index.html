@@ -923,6 +923,7 @@ function repairAlTotals147(src){
     }
    }
   }
+  alContractOrder151(people);
   return {keys,people,rows:key=>people.map(p=>({personId:String(p.id),id:'cad-'+p.id,name:p.nome,user:p.master,values:values.get(p)?.[key]||{}}))};
  }
  function alFoot147(table,rows,months,key,labels){
@@ -1371,6 +1372,28 @@ function repairIosLinearDisplay(src){const start=src.indexOf("function iosSummar
 function repairAlDumpCadastroAndPendIcon(src){
  const start=src.indexOf('function alRoster(month=alSelectedMonth(),shop=activeShop){'),end=src.indexOf('function alMatchRow(',start);
  if(start>=0&&end>start){
+function alContractOrder151(people,sources=[]){
+ const dates=new Map(),byName=new Map();
+ const login=p=>String(p.master||'').trim().toUpperCase();
+ const save=(key,d)=>{if(!dates.has(key)||d<dates.get(key))dates.set(key,d);};
+ for(const p of people){
+  const n=alName(p.nome);
+  byName.set(n,byName.has(n)?null:p);
+ }
+ for(const p of sources){
+  let d;
+  try{d=cadPasteDate(String(p.contrato||'').trim().replace(/^(\d{4}-\d\d-\d\d)[T ].*$/,'$1'));}catch{continue;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;
+  if(p.id)save('id:'+p.id,d);
+  if(login(p))save('user:'+login(p),d);
+  else if(byName.get(alName(p.nome)))save('name:'+alName(p.nome),d);
+ }
+ if(sources.length)for(const p of people){
+  p.alContract151=[dates.get('id:'+p.id),dates.get('user:'+login(p)),dates.get('name:'+alName(p.nome))].filter(Boolean).sort()[0];
+ }
+ const date=p=>p.alContract151||'9999-12-31';
+ return people.sort((a,b)=>date(a).localeCompare(date(b))||a.nome.localeCompare(b.nome,'pt-PT')||login(a).localeCompare(login(b))||String(a.id).localeCompare(String(b.id)));
+}
 function alRoster(month=alSelectedMonth(),shop=activeShop){
  const people=[],ids=new Set(),users=new Set(),names=new Set();
  const stores=new Set(shopList.map(shopKey));
@@ -1392,8 +1415,7 @@ function alRoster(month=alSelectedMonth(),shop=activeShop){
  const counts=new Map();
  for(const p of people)counts.set(alName(p.nome),(counts.get(alName(p.nome))||0)+1);
  for(const p of people)p.alDisambiguate=counts.get(alName(p.nome))>1;
- const date=p=>{try{const d=cadPasteDate(String(p.contrato||''));return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:'9999-12-31';}catch{return '9999-12-31';}};
- people.sort((a,b)=>date(a).localeCompare(date(b))||a.nome.localeCompare(b.nome,'pt-PT')||String(a.master).localeCompare(String(b.master)));
+ alContractOrder151(people,candidates);
  return {people,loading:false,data:true};
 }
 function alRosterRow146(rows,p){
@@ -1407,7 +1429,7 @@ function alRosterRow146(rows,p){
  if(legacy)return alEnsurePerson([legacy],p);
  const fresh=alEnsurePerson([],p);rows.push(fresh);return fresh;
 }
-  const roster=alRoster.toString()+'\n'+alRosterRow146.toString()+'\n';
+  const roster=alContractOrder151.toString()+'\n'+alRoster.toString()+'\n'+alRosterRow146.toString()+'\n';
   src=src.slice(0,start)+roster+src.slice(end);
  }
  const visibleStart=src.indexOf('function alVisibleRows('),visibleEnd=src.indexOf('function alStoreDetRow(',visibleStart);
