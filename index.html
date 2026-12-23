@@ -1007,6 +1007,49 @@ function repairAlExpand145(src){
  return (src.slice(0,start)+alExpand145.toString()+'\n'+render.replace(target,'alExpand145(panel,scroll);')+src.slice(end)).replace('</head>',()=>css+'</head>');
 }
 
+function repairStoreColors153(src){
+ const i=src.indexOf('function v360Panel('),j=src.indexOf('function v360StoreHtml(',i);
+ if(i<0||j<=i||src.includes('function v360StoreMetric153('))return src;
+ function v360StoreMetric153(m){
+  if(!Number.isFinite(m.value)||m.display!=null)return m;
+  const rule=m.ruleLabel&&mtKpiRule(m.ruleLabel);
+  let limit=rule?.target;
+  if(!Number.isFinite(limit)){
+   if(Number.isFinite(m.goodMin))limit=m.goodMin;
+   else if(Number.isFinite(m.goodMax))limit=m.goodMax;
+   else if(m.type==='percent'&&Number.isFinite(m.pct))limit=100;
+   else return m;
+  }
+  const v=Number(m.value.toPrecision(14));
+  const options={...m,value:v};
+  if(m.pct===m.value)options.pct=v;
+  const digits=m.type==='currency'?2:m.digits??0;
+  const meets=n=>rule?.mode==='strictMax'?n<limit:rule?.mode==='max'||rule?.mode==='maxBinary'||Number.isFinite(m.goodMax)?n<=limit:n>=limit;
+  if(meets(Number(v.toFixed(digits)))===meets(v))return options;
+  // Keep the true result on the correct side of the configured threshold.
+  for(let n=digits+1;n<=5;n++){
+   if(meets(Number(v.toFixed(n)))!==meets(v))continue;
+   options.display=v360Num(v,n)+(m.type==='percent'?'%':m.type==='currency'?' €':'');
+   return options;
+  }
+  options.display=(v<limit?'< ':'> ')+v360Fmt(limit,m.type,digits);
+  return options;
+ }
+ function v360StoreTime153(value,label,fallback){
+  const raw=String(value??'').trim();
+  if(mtKpiStatus(raw,label)?.status)return raw;
+  return fallback?fallback():'—';
+ }
+ let panel=src.slice(i,j)
+ .replace("pct=(n,opt={})=>v360Pill(n,{type:'percent',digits:1,...opt})","pct=(n,opt={})=>v360Pill(n,store?v360StoreMetric153({value:n,type:'percent',digits:1,...opt}):{type:'percent',digits:1,...opt})")
+ .replace("=>({label,value,type,...options}),rate=", "=>store?v360StoreMetric153({label,value,type,...options}):({label,value,type,...options}),rate=")
+ .replace("display:sen?.[5]||v360Fmt(v360Wait(ctx.month), 'time')","display:v360StoreTime153(sen?.[5],'TME',()=>v360Fmt(v360Wait(ctx.month),'time'))")
+ .replace("display:trafficTma(mov)||sen?.[6]||'—'","display:store?v360StoreTime153(trafficTma(mov)||sen?.[6],'TMA'):trafficTma(mov)||sen?.[6]||'—'")
+ .replace("retentionPercent(sat?.[3])??histDet.current","retentionPercent(sat?.[3])??(store?ctx.globalNps?.detractorRate:null)??histDet.current")
+ .replace("rate('DETRATORES',det,undefined,{goodMax:12})","rate('DETRATORES',det,undefined,store?{}:{goodMax:12})");
+ return src.slice(0,i)+v360StoreMetric153.toString()+'\n'+v360StoreTime153.toString()+'\n'+panel+src.slice(j);
+}
+
 function repairPhotos152(src){
  const i=src.indexOf('function geralPeoplePhotos(rows){'),j=src.indexOf('function renderGeralPerson(',i);
  if(i<0||j<=i||src.includes('function mtPhotos152('))return src;
@@ -1325,7 +1368,7 @@ html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-vi
  return src;
 }
 
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairPhotos152(repairObjectiveCsv150(repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))))))))))))))));$('host').replaceChildren(f);});}
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairStoreColors153(repairPhotos152(repairObjectiveCsv150(repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
