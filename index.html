@@ -1025,7 +1025,7 @@ function repairStorePrize154(src){
   const value=quality?.forecastComplete&&Number.isFinite(quality.forecast)?quality.forecast:
    values.length?values.reduce((a,b)=>a+b,0):null;
   const note=value===null?'SEM DADOS · SATISFAÇÃO E SERVICING':
-   missing.length?'PARCIAL · FALTA '+missing.join(' / '):'PREVISÃO';
+   missing.length?'PARCIAL · FALTA '+missing.join(' / '):'';
   return {label:'PRÉMIO QUALIDADE',type:'currency',value,note,state:value===null?'neutral':value>0?'good':value<0?'bad':'quality-zero154'};
  }
  const old="money('PRÉMIO QUALIDADE',qual)";
