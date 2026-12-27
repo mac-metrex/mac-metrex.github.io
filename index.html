@@ -1396,7 +1396,93 @@ html[data-cfg-motion=off] :is(#geral-view,#report-view,#store-traffic,#treino-vi
  return src;
 }
 
-async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairStorePrize154(repairStoreColors153(repairPhotos152(repairObjectiveCsv150(repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives)))))))))))))))))))))))))))))));$('host').replaceChildren(f);});}
+function repairCadastroMonthly155(src){
+ const id='mt-cadastro-monthly155';
+ if(src.includes('id="'+id+'"'))return src;
+ let next=src;
+ const once=(a,b)=>{if(next.split(a).length!==2)throw Error('Âncora de Cadastro incompatível: '+a.slice(0,100));next=next.replace(a,()=>b);};
+ const editFunction=(name,after,edit)=>{
+  const a=next.indexOf('function '+name+'('),b=next.indexOf('function '+after+'(',a+1);
+  if(a<0||b<=a)throw Error('Função de Cadastro incompatível: '+name);
+  const old=next.slice(a,b),updated=edit(old);
+  if(old===updated)throw Error('Não foi possível adaptar '+name);
+  next=next.slice(0,a)+updated+next.slice(b);
+ };
+ const fallback=err=>{
+  console.warn('METREX Cadastro mensal não instalado:',err);
+  const msg='<script id="'+id+'">document.addEventListener("DOMContentLoaded",()=>{const h=document.querySelector("#cadastro .cad-header");if(!h)return;const p=document.createElement("p");p.textContent="CADASTRO MENSAL INDISPONÍVEL NESTA VERSÃO. NÃO ALTERES A EQUIPA PARA OUTRO MÊS.";p.style.cssText="font-size:11px;color:#c62828;font-weight:600";h.after(p);});<'+'/script>';
+  return src.replace(/<\/body\s*>(\s*<\/html\s*>\s*)$/i,(_,tail)=>msg+'</body>'+tail);
+ };
+ try{
+  // Keep the original global registry intact as a migration baseline. Each saved period
+  // has its own complete registry (all shops and inactive users, preserving IDs).
+  const helpers=`const CAD_MONTHLY_PREFIX155='metrex.cadastro.monthly.v1.';
+let cadRegistryMonth155='',cadRegistrySource155='',cadRegistryExact155=false;
+function cadMonthlyValid155(m){return /^\\d{4}-(0[1-9]|1[0-2])$/.test(String(m||''));}
+function cadMonthlyKey155(m){if(!cadMonthlyValid155(m))throw Error('Mês de Cadastro inválido.');return CAD_MONTHLY_PREFIX155+m;}
+function cadMonthlyRaw155(month){
+ const key=cadMonthlyKey155(month),exact=metrexStorage.getItem(key);
+ cadRegistryExact155=exact!==null;
+ if(cadRegistryExact155){cadRegistrySource155=month;return exact;}
+ const previous=metrexStorage.keys().filter(k=>k.startsWith(CAD_MONTHLY_PREFIX155)).map(k=>k.slice(CAD_MONTHLY_PREFIX155.length)).filter(m=>cadMonthlyValid155(m)&&m<month).sort().at(-1);
+ cadRegistrySource155=previous||'';
+ return previous?metrexStorage.getItem(cadMonthlyKey155(previous)):metrexStorage.getItem(CAD_SHARED_KEY);
+}
+function cadMonthlyNote155(){
+ const header=document.querySelector('#cadastro .cad-header');if(!header)return;
+ let note=document.getElementById('cad-monthly-note155');
+ if(!note){note=document.createElement('p');note.id='cad-monthly-note155';note.setAttribute('role','status');note.style.cssText='font-size:11px;line-height:1.35;margin:5px 0 10px;color:var(--mt-ink,#444)';header.after(note);}
+ let value='';
+ if(!cadRegistryReadable)value='NÃO FOI POSSÍVEL LER O CADASTRO DE '+appMonthLabel(cadRegistryMonth155)+'. ALTERAÇÕES NÃO SERÃO GUARDADAS.';
+ else if(!cadRegistryExact155&&cadRegistrySource155)value='EQUIPA INICIAL DE '+appMonthLabel(cadRegistrySource155)+' · ALTERAÇÕES GUARDADAS EM '+appMonthLabel(cadRegistryMonth155)+'.';
+ else if(!cadRegistryExact155&&cadRegistryMonth155<appLisbonISO().slice(0,7))value='SEM HISTÓRICO REGISTADO PARA '+appMonthLabel(cadRegistryMonth155)+' · CONFIRMA A EQUIPA ANTES DE GUARDAR.';
+ note.textContent=value;note.hidden=!value;
+}
+function cadMonthlyFreeze155(){
+ if(cadRegistryMonth155!==APP_REFERENCE_MONTH||!cadRegistryReadable)return false;
+ // Never manufacture a historical snapshot solely by visiting an unknown past month.
+ if(!cadRegistryExact155&&!cadRegistrySource155&&cadRegistryMonth155<appLisbonISO().slice(0,7))return true;
+ if(cadRegistryExact155)return true;
+ return persist();
+}
+`;
+  once('function cadLoadRegistry(){',helpers+'function cadLoadRegistry(){\n cadRegistryMonth155=APP_REFERENCE_MONTH;cadRegistry={shops:Object.create(null),inactive:[]};cadRegistryReadable=true;cadRegistrySource155=\'\';cadRegistryExact155=false;');
+  once('const raw=metrexStorage.getItem(CAD_SHARED_KEY);','const raw=cadMonthlyRaw155(cadRegistryMonth155);');
+  once('function cadLoadCurrent(){','function cadLoadCurrent(){if(cadRegistryMonth155!==APP_REFERENCE_MONTH)cadLoadRegistry();');
+  // Write only to the selected registry. A pending save cannot inadvertently use
+  // a new period while the records still belong to the previous one.
+  once('metrexStorage.setItem(CAD_SHARED_KEY,JSON.stringify({version:2,shops:cadRegistry.shops,inactive:cadRegistry.inactive}));','metrexStorage.setItem(cadMonthlyKey155(cadRegistryMonth155),JSON.stringify({version:2,shops:cadRegistry.shops,inactive:cadRegistry.inactive}));cadRegistryExact155=true;cadRegistrySource155=cadRegistryMonth155;cadMonthlyNote155();');
+  // TESTE/IOP already have monthly history: use the globally selected period.
+  for(const name of ['cadMonthStatus','cadSetMonthStatus']){
+   const re=new RegExp('(function '+name+'\\([^\\n]*?month=)appLisbonISO\\(\\)\\.slice\\(0,7\\)');
+   if(re.test(next))next=next.replace(re,'$1APP_REFERENCE_MONTH');
+  }
+  editFunction('cadStatusSelect','cleanRecords',s=>s.replaceAll('appLisbonISO().slice(0,7)','APP_REFERENCE_MONTH'));
+  editFunction('cadRefreshLiveMonth','closeCadastro',s=>s.replaceAll('appLisbonISO().slice(0,7)','APP_REFERENCE_MONTH'));
+  // Show source only when a new month inherits an earlier team or a historical month is unknown.
+  once('function openCadastro(){','function openCadastro(){cadMonthlyNote155();');
+  // The global selector already flushes pending edits before changing reference.
+  // Freeze the outgoing month only after that flush, then reload the selected registry
+  // at loadShopLocal. The rollback reloads the previous registry, too.
+  const monthTag=next.includes('id="mt-monthly-dumps-v112"')?'mt-monthly-dumps-v112':'mt-global-month-v111';
+  const tag='<script id="'+monthTag+'">',a=next.indexOf(tag),b=next.indexOf('<'+'/script>',a);
+  if(a<0||b<=a)throw Error('Seletor mensal global indisponível.');
+  let block=next.slice(a,b);
+  const change='APP_REFERENCE_MONTH=month;APP_REFERENCE_DATE=refDate(month,appLisbonISO());';
+  if(block.split(change).length!==2)throw Error('Mudança de mês incompatível.');
+  block=block.replace(change,'if(!cadMonthlyFreeze155())throw Error("Não foi possível guardar o Cadastro do mês anterior.");\n   '+change);
+  const rollback='APP_REFERENCE_MONTH=previous;APP_REFERENCE_DATE=refDate(previous,appLisbonISO());';
+  if(block.split(rollback).length!==2)throw Error('Reposição de mês incompatível.');
+  block=block.replace(rollback,rollback+'if(typeof loadShopLocal==="function")loadShopLocal();if(typeof changeShop==="function")changeShop(activeShop);cadMonthlyNote155();');
+  next=next.slice(0,a)+block+next.slice(b);
+  const end=/<\/body\s*>(\s*<\/html\s*>\s*)$/i;
+  if(!end.test(next))throw Error('Fim do HTML indisponível.');
+  const script='<script id="'+id+'">document.addEventListener("metrex:monthchange",cadMonthlyNote155);cadMonthlyNote155();<'+'/script>';
+  return next.replace(end,(_,tail)=>script+'</body>'+tail);
+ }catch(e){return fallback(e);}
+}
+
+async function mount(){active=false;bridge=null;buttons();await metrexKvInit();return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.title='METREX '+buildVersion(source).split('-')[0].toUpperCase()+' Cloud';f.hidden=true;f.onload=()=>{try{if(frame!==f)return;const b=f.contentWindow.metrexCloudBridge;if(!b?.capture||!b?.hydrate){if(!/^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(window.MetrexCloud.scope))throw Error('Identificador de sessão Cloud inválido.');throw Error('Não foi possível iniciar a integração Cloud da versão '+buildVersion(source)+'.');}bridge=b;resolve(b);}catch(e){reject(e);}};frame=f;const build=buildVersion(source);const repaired=build===CLOUD_LATEST?source:automaticTarget(source);if(!repaired&&['v74-cloud-1','v75-cloud-1'].includes(build)){reject(Error('Não foi possível reparar o HTML instalado. Os dados foram preservados.'));return;}const effective=repaired||source;f.title='METREX '+buildVersion(effective).split('-')[0].toUpperCase()+' Cloud';const monthBase=repairGlobalMonthV111(effective)??effective;const monthly=repairMonthlyDumpsV112(monthBase)??monthBase;const dated=repairGlobalMonthHeadersV113(monthly)??monthly;const footed=repairDynamicMonthFooter(restoreMonthFooterV117(dated)??dated);const regular=repairMonthWeightV115(footed)??footed;const objectivesBase=repairMonthlyObjectivesV118(regular)??regular;const objectives119=repairMonthlyObjectivesV119(objectivesBase)??objectivesBase;const objectives=repairTrafficNames123(repairTrafficDays122(repairTrafficVisibility121(repairTrafficReportingV120(objectives119)??objectives119)));f.srcdoc=repairCadastroMonthly155(repairStorePrize154(repairStoreColors153(repairPhotos152(repairObjectiveCsv150(repairMarks148(repairAlTotals147(repairAlExpand145(repairDumpViews144(repairGlQuality143(repairCommission142(repairGlMean141(repairIosAuto138(repairIosAmbition134(repairBackoffice133(repairMonthlyNotes131(repairReports130(repairQuality127(repairShortPeople126(repairMarcZeros125(repairMarcNames124(repairMetrexKv(repairAlDumpCadastroAndPendIcon(repairMetrixDumpToolbar(repairIosToggleIconLock(repairIosGcoAlignment(repairIosSharedRows(repairIosForecastToggle(repairIosLinearDisplay(repairEditActionVisibility(repairGeralRedMissing(injectPmeV109(repairPmePendingV110(objectives)??objectives))))))))))))))))))))))))))))))));$('host').replaceChildren(f);});}
 function displayFrame(){trackSyncInput();const upgradeLabel=buildVersion(source)===CLOUD_LATEST?'Atualizar HTML':'Atualizar V120';$('upgradeBtn').title=upgradeLabel;$('upgradeBtn').setAttribute('aria-label',upgradeLabel);syncCloudLogo();syncCloudIcons();installCompactSidebar();installWindowsScrollbars(frame?.contentDocument);installSisqualDiagnostic();frame.hidden=false;installMetrexContinuity();$('host').hidden=false;$('setup').hidden=true;active=true;initializing=false;buttons();status(conflict?'CONFLITO — alterações locais preservadas. Exporta um backup ou recarrega a versão cloud.':local.dirty?'Alterações locais recuperadas — a guardar…':remote?'Sincronizado · revisão '+revision(remote):'Pronto · nova instalação.',conflict);if(local.dirty)schedule();}
 async function openSource({force=false,holdDisplay=false}={}){if(initializing)throw Error('A aplicação está a carregar.');initializing=true;active=false;buttons();status('A carregar aplicação e dados…');try{remote=await latest();if(sharedMode&&!remote)throw Error('O espaço partilhado não tem dados sincronizados.');if(force){metrexUndoHistory=[];local={rev:revision(remote),dirty:false,defaults:false};saveLocal();}conflict=!!local.dirty&&local.rev!==revision(remote);const b=await mount();if(!local.dirty){if(remote){await b.hydrate(await downloadSnapshot(remote));await metrexKvFlush();local.rev=revision(remote);local.defaults=true;saveLocal();await mount();}else if(!local.defaults){await b.defaults();await metrexKvFlush();local.defaults=true;local.rev=0;saveLocal();await mount();}}if(holdDisplay){initializing=false;buttons();}else displayFrame();}catch(e){initializing=false;active=false;buttons();status(errText(e),true);throw e;}}
 
